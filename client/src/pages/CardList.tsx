@@ -494,22 +494,7 @@ export default function CardList() {
                           />
                         </TableCell>
                         <TableCell>
-                          <Select
-                            value={card.createdBy ?? "none"}
-                            onValueChange={(value) => handleInlineChange(card.id, "createdBy", value === "none" ? null : value)}
-                          >
-                            <SelectTrigger className="h-8 w-[100px]">
-                              <SelectValue />
-                            </SelectTrigger>
-                            <SelectContent>
-                              <SelectItem value="none">-</SelectItem>
-                              {users?.map((user) => (
-                                <SelectItem key={user.id} value={user.name || user.email || `User ${user.id}`}>
-                                  {user.name || user.email || `User ${user.id}`}
-                                </SelectItem>
-                              ))}
-                            </SelectContent>
-                          </Select>
+                          <span className="text-sm">{card.createdBy || "-"}</span>
                         </TableCell>
                         <TableCell>{formatDate(card.createdAt)}</TableCell>
                         <TableCell>
