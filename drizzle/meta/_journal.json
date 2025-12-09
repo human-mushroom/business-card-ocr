@@ -15,6 +15,13 @@
       "when": 1765269936605,
       "tag": "0001_fantastic_the_hood",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "5",
+      "when": 1765278255291,
+      "tag": "0002_natural_ares",
+      "breakpoints": true
     }
   ]
 }

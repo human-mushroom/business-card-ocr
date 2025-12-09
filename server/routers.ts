@@ -8,7 +8,10 @@ import {
   getBusinessCardsByUserId, 
   getBusinessCardById,
   updateBusinessCard, 
-  deleteBusinessCard 
+  deleteBusinessCard,
+  createEvent,
+  getEventsByUserId,
+  deleteEvent
 } from "./db";
 import { invokeLLM } from "./_core/llm";
 import { storagePut } from "./storage";
@@ -23,6 +26,32 @@ export const appRouter = router({
       ctx.res.clearCookie(COOKIE_NAME, { ...cookieOptions, maxAge: -1 });
       return { success: true } as const;
     }),
+  }),
+
+  event: router({
+    // List all events for the current user
+    list: protectedProcedure.query(async ({ ctx }) => {
+      return getEventsByUserId(ctx.user.id);
+    }),
+
+    // Create a new event
+    create: protectedProcedure
+      .input(z.object({ name: z.string().min(1) }))
+      .mutation(async ({ ctx, input }) => {
+        const eventId = await createEvent({
+          userId: ctx.user.id,
+          name: input.name,
+        });
+        return { id: eventId, name: input.name };
+      }),
+
+    // Delete an event
+    delete: protectedProcedure
+      .input(z.object({ id: z.number() }))
+      .mutation(async ({ ctx, input }) => {
+        const success = await deleteEvent(input.id, ctx.user.id);
+        return { success };
+      }),
   }),
 
   businessCard: router({
@@ -43,6 +72,7 @@ export const appRouter = router({
       .input(z.object({
         imageBase64: z.string(),
         mimeType: z.string().default("image/jpeg"),
+        eventId: z.number().nullable().optional(),
       }))
       .mutation(async ({ ctx, input }) => {
         // Upload image to S3
@@ -115,6 +145,7 @@ Example: {"name": "John Doe", "email": "john@example.com", "phone": "+81-90-1234
           phone: extractedData.phone,
           title: extractedData.title,
           company: extractedData.company,
+          eventId: input.eventId ?? null,
           imageUrl,
           imageKey: fileKey,
         });
@@ -123,6 +154,7 @@ Example: {"name": "John Doe", "email": "john@example.com", "phone": "+81-90-1234
           id: cardId,
           ...extractedData,
           imageUrl,
+          eventId: input.eventId ?? null,
         };
       }),
 
@@ -135,16 +167,20 @@ Example: {"name": "John Doe", "email": "john@example.com", "phone": "+81-90-1234
         phone: z.string().nullable().optional(),
         title: z.string().nullable().optional(),
         company: z.string().nullable().optional(),
+        notes: z.string().nullable().optional(),
+        eventId: z.number().nullable().optional(),
       }))
       .mutation(async ({ ctx, input }) => {
         const { id, ...data } = input;
-        const updateData: Record<string, string | null> = {};
+        const updateData: Record<string, string | number | null> = {};
         
         if (data.name !== undefined) updateData.name = data.name;
         if (data.email !== undefined) updateData.email = data.email;
         if (data.phone !== undefined) updateData.phone = data.phone;
         if (data.title !== undefined) updateData.title = data.title;
         if (data.company !== undefined) updateData.company = data.company;
+        if (data.notes !== undefined) updateData.notes = data.notes;
+        if (data.eventId !== undefined) updateData.eventId = data.eventId;
 
         const success = await updateBusinessCard(id, ctx.user.id, updateData);
         return { success };

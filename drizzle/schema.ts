@@ -19,6 +19,19 @@ export type User = typeof users.$inferSelect;
 export type InsertUser = typeof users.$inferInsert;
 
 /**
+ * Events table - stores event information for categorizing business cards
+ */
+export const events = mysqlTable("events", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull(),
+  name: varchar("name", { length: 255 }).notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+export type Event = typeof events.$inferSelect;
+export type InsertEvent = typeof events.$inferInsert;
+
+/**
  * Business cards table - stores OCR extracted information
  */
 export const businessCards = mysqlTable("business_cards", {
@@ -29,6 +42,8 @@ export const businessCards = mysqlTable("business_cards", {
   phone: varchar("phone", { length: 50 }),
   title: varchar("title", { length: 255 }),
   company: varchar("company", { length: 255 }),
+  notes: text("notes"),
+  eventId: int("eventId"),
   imageUrl: text("imageUrl"),
   imageKey: varchar("imageKey", { length: 512 }),
   createdAt: timestamp("createdAt").defaultNow().notNull(),

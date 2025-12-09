@@ -14,10 +14,15 @@ vi.mock("./db", () => ({
       phone: "090-1234-5678",
       title: "Engineer",
       company: "Test Corp",
+      notes: "Met at conference",
+      eventId: 1,
+      eventName: "Tech Conference 2025",
       imageUrl: "https://example.com/image.jpg",
       imageKey: "business-cards/1/test.jpg",
       createdAt: new Date(),
       updatedAt: new Date(),
+      createdByName: "Test User",
+      createdByEmail: "test@example.com",
     },
   ]),
   getBusinessCardById: vi.fn().mockResolvedValue({
@@ -28,6 +33,8 @@ vi.mock("./db", () => ({
     phone: "090-1234-5678",
     title: "Engineer",
     company: "Test Corp",
+    notes: "Met at conference",
+    eventId: 1,
     imageUrl: "https://example.com/image.jpg",
     imageKey: "business-cards/1/test.jpg",
     createdAt: new Date(),
@@ -35,6 +42,16 @@ vi.mock("./db", () => ({
   }),
   updateBusinessCard: vi.fn().mockResolvedValue(true),
   deleteBusinessCard: vi.fn().mockResolvedValue(true),
+  createEvent: vi.fn().mockResolvedValue(1),
+  getEventsByUserId: vi.fn().mockResolvedValue([
+    {
+      id: 1,
+      userId: 1,
+      name: "Tech Conference 2025",
+      createdAt: new Date(),
+    },
+  ]),
+  deleteEvent: vi.fn().mockResolvedValue(true),
 }));
 
 type AuthenticatedUser = NonNullable<TrpcContext["user"]>;
@@ -76,6 +93,8 @@ describe("businessCard.list", () => {
       id: 1,
       name: "Test User",
       email: "test@example.com",
+      notes: "Met at conference",
+      eventName: "Tech Conference 2025",
     });
   });
 });
@@ -96,7 +115,7 @@ describe("businessCard.get", () => {
 });
 
 describe("businessCard.update", () => {
-  it("updates business card info", async () => {
+  it("updates business card info including notes and eventId", async () => {
     const ctx = createAuthContext();
     const caller = appRouter.createCaller(ctx);
 
@@ -104,6 +123,8 @@ describe("businessCard.update", () => {
       id: 1,
       name: "Updated Name",
       email: "updated@example.com",
+      notes: "Updated notes",
+      eventId: 2,
     });
 
     expect(result).toEqual({ success: true });
@@ -116,6 +137,46 @@ describe("businessCard.delete", () => {
     const caller = appRouter.createCaller(ctx);
 
     const result = await caller.businessCard.delete({ id: 1 });
+
+    expect(result).toEqual({ success: true });
+  });
+});
+
+describe("event.list", () => {
+  it("returns events for authenticated user", async () => {
+    const ctx = createAuthContext();
+    const caller = appRouter.createCaller(ctx);
+
+    const result = await caller.event.list();
+
+    expect(result).toHaveLength(1);
+    expect(result[0]).toMatchObject({
+      id: 1,
+      name: "Tech Conference 2025",
+    });
+  });
+});
+
+describe("event.create", () => {
+  it("creates a new event", async () => {
+    const ctx = createAuthContext();
+    const caller = appRouter.createCaller(ctx);
+
+    const result = await caller.event.create({ name: "New Event" });
+
+    expect(result).toMatchObject({
+      id: 1,
+      name: "New Event",
+    });
+  });
+});
+
+describe("event.delete", () => {
+  it("deletes an event", async () => {
+    const ctx = createAuthContext();
+    const caller = appRouter.createCaller(ctx);
+
+    const result = await caller.event.delete({ id: 1 });
 
     expect(result).toEqual({ success: true });
   });

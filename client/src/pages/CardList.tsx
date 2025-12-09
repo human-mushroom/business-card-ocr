@@ -27,11 +27,19 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
-import { Edit2, Trash2, Building2, Mail, Phone, User, Briefcase, UserCircle } from "lucide-react";
+import { Edit2, Trash2, Building2, Mail, Phone, User, Briefcase, UserCircle, Calendar, FileText } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 
@@ -42,6 +50,9 @@ type BusinessCard = {
   phone: string | null;
   title: string | null;
   company: string | null;
+  notes: string | null;
+  eventId: number | null;
+  eventName: string | null;
   imageUrl: string | null;
   createdByName?: string | null;
   createdByEmail?: string | null;
@@ -49,6 +60,7 @@ type BusinessCard = {
 
 export default function CardList() {
   const { data: cards, isLoading, refetch } = trpc.businessCard.list.useQuery();
+  const { data: events } = trpc.event.list.useQuery();
   const updateMutation = trpc.businessCard.update.useMutation();
   const deleteMutation = trpc.businessCard.delete.useMutation();
 
@@ -60,6 +72,8 @@ export default function CardList() {
     phone: "",
     title: "",
     company: "",
+    notes: "",
+    eventId: null as number | null,
   });
 
   const handleEdit = (card: BusinessCard) => {
@@ -70,6 +84,8 @@ export default function CardList() {
       phone: card.phone || "",
       title: card.title || "",
       company: card.company || "",
+      notes: card.notes || "",
+      eventId: card.eventId,
     });
   };
 
@@ -84,6 +100,8 @@ export default function CardList() {
         phone: editForm.phone || null,
         title: editForm.title || null,
         company: editForm.company || null,
+        notes: editForm.notes || null,
+        eventId: editForm.eventId,
       });
       toast.success("名刺情報を更新しました");
       setEditingCard(null);
@@ -138,7 +156,7 @@ export default function CardList() {
         <Card>
           <CardContent className="p-0">
             <ScrollArea className="w-full">
-              <div className="min-w-[1100px]">
+              <div className="min-w-[1400px]">
                 <Table>
                   <TableHeader>
                     <TableRow>
@@ -146,9 +164,11 @@ export default function CardList() {
                       <TableHead style={{ width: "120px", minWidth: "120px" }}>名前</TableHead>
                       <TableHead style={{ width: "150px", minWidth: "150px" }}>会社名</TableHead>
                       <TableHead style={{ width: "120px", minWidth: "120px" }}>役職</TableHead>
-                      <TableHead style={{ width: "200px", minWidth: "200px" }}>メール</TableHead>
-                      <TableHead style={{ width: "140px", minWidth: "140px" }}>電話番号</TableHead>
-                      <TableHead style={{ width: "150px", minWidth: "150px" }}>追加者</TableHead>
+                      <TableHead style={{ width: "180px", minWidth: "180px" }}>メール</TableHead>
+                      <TableHead style={{ width: "130px", minWidth: "130px" }}>電話番号</TableHead>
+                      <TableHead style={{ width: "140px", minWidth: "140px" }}>イベント</TableHead>
+                      <TableHead style={{ width: "150px", minWidth: "150px" }}>備考</TableHead>
+                      <TableHead style={{ width: "120px", minWidth: "120px" }}>追加者</TableHead>
                       <TableHead style={{ width: "100px", minWidth: "100px" }}>操作</TableHead>
                     </TableRow>
                   </TableHeader>
@@ -177,11 +197,11 @@ export default function CardList() {
                         <TableCell style={{ width: "120px", minWidth: "120px" }}>
                           <span className="truncate block max-w-[100px]">{card.title || "-"}</span>
                         </TableCell>
-                        <TableCell style={{ width: "200px", minWidth: "200px" }}>
+                        <TableCell style={{ width: "180px", minWidth: "180px" }}>
                           {card.email ? (
                             <a
                               href={`mailto:${card.email}`}
-                              className="text-primary hover:underline truncate block max-w-[180px]"
+                              className="text-primary hover:underline truncate block max-w-[160px]"
                             >
                               {card.email}
                             </a>
@@ -189,11 +209,11 @@ export default function CardList() {
                             "-"
                           )}
                         </TableCell>
-                        <TableCell style={{ width: "140px", minWidth: "140px" }}>
+                        <TableCell style={{ width: "130px", minWidth: "130px" }}>
                           {card.phone ? (
                             <a
                               href={`tel:${card.phone}`}
-                              className="text-primary hover:underline truncate block max-w-[120px]"
+                              className="text-primary hover:underline truncate block max-w-[110px]"
                             >
                               {card.phone}
                             </a>
@@ -201,10 +221,34 @@ export default function CardList() {
                             "-"
                           )}
                         </TableCell>
+                        <TableCell style={{ width: "140px", minWidth: "140px" }}>
+                          {card.eventName ? (
+                            <div className="flex items-center gap-1">
+                              <Calendar className="w-3 h-3 text-muted-foreground shrink-0" />
+                              <span className="truncate block max-w-[110px] text-sm">
+                                {card.eventName}
+                              </span>
+                            </div>
+                          ) : (
+                            "-"
+                          )}
+                        </TableCell>
                         <TableCell style={{ width: "150px", minWidth: "150px" }}>
+                          {card.notes ? (
+                            <div className="flex items-center gap-1">
+                              <FileText className="w-3 h-3 text-muted-foreground shrink-0" />
+                              <span className="truncate block max-w-[120px] text-sm">
+                                {card.notes}
+                              </span>
+                            </div>
+                          ) : (
+                            "-"
+                          )}
+                        </TableCell>
+                        <TableCell style={{ width: "120px", minWidth: "120px" }}>
                           <div className="flex items-center gap-2">
                             <UserCircle className="w-4 h-4 text-muted-foreground shrink-0" />
-                            <span className="truncate block max-w-[110px] text-sm">
+                            <span className="truncate block max-w-[80px] text-sm">
                               {card.createdByName || card.createdByEmail || "-"}
                             </span>
                           </div>
@@ -250,7 +294,7 @@ export default function CardList() {
 
       {/* Edit Dialog */}
       <Dialog open={!!editingCard} onOpenChange={() => setEditingCard(null)}>
-        <DialogContent className="sm:max-w-[500px]">
+        <DialogContent className="sm:max-w-[500px] max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>名刺情報を編集</DialogTitle>
             <DialogDescription>
@@ -317,6 +361,46 @@ export default function CardList() {
                 onChange={(e) =>
                   setEditForm({ ...editForm, phone: e.target.value })
                 }
+              />
+            </div>
+            <div className="grid gap-2">
+              <Label htmlFor="event" className="flex items-center gap-2">
+                <Calendar className="w-4 h-4" /> イベント
+              </Label>
+              <Select
+                value={editForm.eventId?.toString() ?? "none"}
+                onValueChange={(value) =>
+                  setEditForm({
+                    ...editForm,
+                    eventId: value === "none" ? null : parseInt(value),
+                  })
+                }
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="イベントを選択" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="none">イベントなし</SelectItem>
+                  {events?.map((event) => (
+                    <SelectItem key={event.id} value={event.id.toString()}>
+                      {event.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="grid gap-2">
+              <Label htmlFor="notes" className="flex items-center gap-2">
+                <FileText className="w-4 h-4" /> 備考
+              </Label>
+              <Textarea
+                id="notes"
+                value={editForm.notes}
+                onChange={(e) =>
+                  setEditForm({ ...editForm, notes: e.target.value })
+                }
+                placeholder="メモや備考を入力"
+                rows={3}
               />
             </div>
           </div>

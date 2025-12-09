@@ -1,6 +1,6 @@
 import { eq, and, desc } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/mysql2";
-import { InsertUser, users, businessCards, InsertBusinessCard, BusinessCard } from "../drizzle/schema";
+import { InsertUser, users, businessCards, InsertBusinessCard, BusinessCard, events, InsertEvent, Event } from "../drizzle/schema";
 import { ENV } from './_core/env';
 
 let _db: ReturnType<typeof drizzle> | null = null;
@@ -88,6 +88,35 @@ export async function getUserByOpenId(openId: string) {
   return result.length > 0 ? result[0] : undefined;
 }
 
+// Event CRUD operations
+
+export async function createEvent(event: InsertEvent): Promise<number> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  const result = await db.insert(events).values(event);
+  return result[0].insertId;
+}
+
+export async function getEventsByUserId(userId: number): Promise<Event[]> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  return db.select().from(events)
+    .where(eq(events.userId, userId))
+    .orderBy(desc(events.createdAt));
+}
+
+export async function deleteEvent(id: number, userId: number): Promise<boolean> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  const result = await db.delete(events)
+    .where(and(eq(events.id, id), eq(events.userId, userId)));
+
+  return result[0].affectedRows > 0;
+}
+
 // Business Card CRUD operations
 
 export async function createBusinessCard(card: InsertBusinessCard): Promise<number> {
@@ -98,7 +127,21 @@ export async function createBusinessCard(card: InsertBusinessCard): Promise<numb
   return result[0].insertId;
 }
 
-export type BusinessCardWithUser = BusinessCard & {
+export type BusinessCardWithUser = {
+  id: number;
+  userId: number;
+  name: string | null;
+  email: string | null;
+  phone: string | null;
+  title: string | null;
+  company: string | null;
+  notes: string | null;
+  eventId: number | null;
+  eventName: string | null;
+  imageUrl: string | null;
+  imageKey: string | null;
+  createdAt: Date;
+  updatedAt: Date;
   createdByName: string | null;
   createdByEmail: string | null;
 };
@@ -116,6 +159,9 @@ export async function getBusinessCardsByUserId(userId: number): Promise<Business
       phone: businessCards.phone,
       title: businessCards.title,
       company: businessCards.company,
+      notes: businessCards.notes,
+      eventId: businessCards.eventId,
+      eventName: events.name,
       imageUrl: businessCards.imageUrl,
       imageKey: businessCards.imageKey,
       createdAt: businessCards.createdAt,
@@ -125,6 +171,7 @@ export async function getBusinessCardsByUserId(userId: number): Promise<Business
     })
     .from(businessCards)
     .leftJoin(users, eq(businessCards.userId, users.id))
+    .leftJoin(events, eq(businessCards.eventId, events.id))
     .where(eq(businessCards.userId, userId))
     .orderBy(desc(businessCards.createdAt));
 
@@ -145,7 +192,7 @@ export async function getBusinessCardById(id: number, userId: number): Promise<B
 export async function updateBusinessCard(
   id: number,
   userId: number,
-  data: Partial<Pick<BusinessCard, 'name' | 'email' | 'phone' | 'title' | 'company'>>
+  data: Partial<Pick<BusinessCard, 'name' | 'email' | 'phone' | 'title' | 'company' | 'notes' | 'eventId'>>
 ): Promise<boolean> {
   const db = await getDb();
   if (!db) throw new Error("Database not available");
