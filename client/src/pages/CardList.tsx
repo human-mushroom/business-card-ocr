@@ -1,0 +1,341 @@
+import { trpc } from "@/lib/trpc";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Edit2, Trash2, Building2, Mail, Phone, User, Briefcase } from "lucide-react";
+import { useState } from "react";
+import { toast } from "sonner";
+
+type BusinessCard = {
+  id: number;
+  name: string | null;
+  email: string | null;
+  phone: string | null;
+  title: string | null;
+  company: string | null;
+  imageUrl: string | null;
+};
+
+export default function CardList() {
+  const { data: cards, isLoading, refetch } = trpc.businessCard.list.useQuery();
+  const updateMutation = trpc.businessCard.update.useMutation();
+  const deleteMutation = trpc.businessCard.delete.useMutation();
+
+  const [editingCard, setEditingCard] = useState<BusinessCard | null>(null);
+  const [deleteCardId, setDeleteCardId] = useState<number | null>(null);
+  const [editForm, setEditForm] = useState({
+    name: "",
+    email: "",
+    phone: "",
+    title: "",
+    company: "",
+  });
+
+  const handleEdit = (card: BusinessCard) => {
+    setEditingCard(card);
+    setEditForm({
+      name: card.name || "",
+      email: card.email || "",
+      phone: card.phone || "",
+      title: card.title || "",
+      company: card.company || "",
+    });
+  };
+
+  const handleSaveEdit = async () => {
+    if (!editingCard) return;
+
+    try {
+      await updateMutation.mutateAsync({
+        id: editingCard.id,
+        name: editForm.name || null,
+        email: editForm.email || null,
+        phone: editForm.phone || null,
+        title: editForm.title || null,
+        company: editForm.company || null,
+      });
+      toast.success("名刺情報を更新しました");
+      setEditingCard(null);
+      refetch();
+    } catch (error) {
+      toast.error("更新に失敗しました");
+    }
+  };
+
+  const handleDelete = async () => {
+    if (!deleteCardId) return;
+
+    try {
+      await deleteMutation.mutateAsync({ id: deleteCardId });
+      toast.success("名刺を削除しました");
+      setDeleteCardId(null);
+      refetch();
+    } catch (error) {
+      toast.error("削除に失敗しました");
+    }
+  };
+
+  if (isLoading) {
+    return (
+      <div className="space-y-4">
+        <div className="flex items-center justify-between">
+          <Skeleton className="h-8 w-32" />
+        </div>
+        <Card>
+          <CardContent className="p-0">
+            <div className="space-y-4 p-4">
+              {[1, 2, 3].map((i) => (
+                <Skeleton key={i} className="h-16 w-full" />
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      <div className="flex items-center justify-between">
+        <h1 className="text-2xl font-bold tracking-tight">名刺一覧</h1>
+        <span className="text-sm text-muted-foreground">
+          {cards?.length || 0} 件
+        </span>
+      </div>
+
+      {cards && cards.length > 0 ? (
+        <Card>
+          <CardContent className="p-0">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead className="w-[80px]">画像</TableHead>
+                  <TableHead>名前</TableHead>
+                  <TableHead>会社名</TableHead>
+                  <TableHead>役職</TableHead>
+                  <TableHead>メール</TableHead>
+                  <TableHead>電話番号</TableHead>
+                  <TableHead className="w-[100px]">操作</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {cards.map((card) => (
+                  <TableRow key={card.id}>
+                    <TableCell>
+                      {card.imageUrl ? (
+                        <img
+                          src={card.imageUrl}
+                          alt="名刺"
+                          className="w-16 h-10 object-cover rounded border"
+                        />
+                      ) : (
+                        <div className="w-16 h-10 bg-muted rounded flex items-center justify-center">
+                          <User className="w-4 h-4 text-muted-foreground" />
+                        </div>
+                      )}
+                    </TableCell>
+                    <TableCell className="font-medium">
+                      {card.name || "-"}
+                    </TableCell>
+                    <TableCell>{card.company || "-"}</TableCell>
+                    <TableCell>{card.title || "-"}</TableCell>
+                    <TableCell>
+                      {card.email ? (
+                        <a
+                          href={`mailto:${card.email}`}
+                          className="text-primary hover:underline"
+                        >
+                          {card.email}
+                        </a>
+                      ) : (
+                        "-"
+                      )}
+                    </TableCell>
+                    <TableCell>
+                      {card.phone ? (
+                        <a
+                          href={`tel:${card.phone}`}
+                          className="text-primary hover:underline"
+                        >
+                          {card.phone}
+                        </a>
+                      ) : (
+                        "-"
+                      )}
+                    </TableCell>
+                    <TableCell>
+                      <div className="flex gap-1">
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          onClick={() => handleEdit(card)}
+                        >
+                          <Edit2 className="w-4 h-4" />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          onClick={() => setDeleteCardId(card.id)}
+                        >
+                          <Trash2 className="w-4 h-4 text-destructive" />
+                        </Button>
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </CardContent>
+        </Card>
+      ) : (
+        <Card>
+          <CardContent className="flex flex-col items-center justify-center py-16">
+            <User className="w-12 h-12 text-muted-foreground mb-4" />
+            <h3 className="text-lg font-medium mb-2">名刺がありません</h3>
+            <p className="text-sm text-muted-foreground text-center">
+              「名刺をスキャン」から名刺を追加してください
+            </p>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Edit Dialog */}
+      <Dialog open={!!editingCard} onOpenChange={() => setEditingCard(null)}>
+        <DialogContent className="sm:max-w-[500px]">
+          <DialogHeader>
+            <DialogTitle>名刺情報を編集</DialogTitle>
+            <DialogDescription>
+              名刺の情報を編集できます
+            </DialogDescription>
+          </DialogHeader>
+          <div className="grid gap-4 py-4">
+            <div className="grid gap-2">
+              <Label htmlFor="name" className="flex items-center gap-2">
+                <User className="w-4 h-4" /> 名前
+              </Label>
+              <Input
+                id="name"
+                value={editForm.name}
+                onChange={(e) =>
+                  setEditForm({ ...editForm, name: e.target.value })
+                }
+              />
+            </div>
+            <div className="grid gap-2">
+              <Label htmlFor="company" className="flex items-center gap-2">
+                <Building2 className="w-4 h-4" /> 会社名
+              </Label>
+              <Input
+                id="company"
+                value={editForm.company}
+                onChange={(e) =>
+                  setEditForm({ ...editForm, company: e.target.value })
+                }
+              />
+            </div>
+            <div className="grid gap-2">
+              <Label htmlFor="title" className="flex items-center gap-2">
+                <Briefcase className="w-4 h-4" /> 役職
+              </Label>
+              <Input
+                id="title"
+                value={editForm.title}
+                onChange={(e) =>
+                  setEditForm({ ...editForm, title: e.target.value })
+                }
+              />
+            </div>
+            <div className="grid gap-2">
+              <Label htmlFor="email" className="flex items-center gap-2">
+                <Mail className="w-4 h-4" /> メールアドレス
+              </Label>
+              <Input
+                id="email"
+                type="email"
+                value={editForm.email}
+                onChange={(e) =>
+                  setEditForm({ ...editForm, email: e.target.value })
+                }
+              />
+            </div>
+            <div className="grid gap-2">
+              <Label htmlFor="phone" className="flex items-center gap-2">
+                <Phone className="w-4 h-4" /> 電話番号
+              </Label>
+              <Input
+                id="phone"
+                value={editForm.phone}
+                onChange={(e) =>
+                  setEditForm({ ...editForm, phone: e.target.value })
+                }
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setEditingCard(null)}>
+              キャンセル
+            </Button>
+            <Button
+              onClick={handleSaveEdit}
+              disabled={updateMutation.isPending}
+            >
+              {updateMutation.isPending ? "保存中..." : "保存"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Delete Confirmation */}
+      <AlertDialog
+        open={!!deleteCardId}
+        onOpenChange={() => setDeleteCardId(null)}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>名刺を削除しますか？</AlertDialogTitle>
+            <AlertDialogDescription>
+              この操作は取り消せません。名刺のデータは完全に削除されます。
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>キャンセル</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={handleDelete}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              {deleteMutation.isPending ? "削除中..." : "削除"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </div>
+  );
+}

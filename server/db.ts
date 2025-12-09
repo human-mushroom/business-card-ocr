@@ -1,11 +1,10 @@
-import { eq } from "drizzle-orm";
+import { eq, and, desc } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/mysql2";
-import { InsertUser, users } from "../drizzle/schema";
+import { InsertUser, users, businessCards, InsertBusinessCard, BusinessCard } from "../drizzle/schema";
 import { ENV } from './_core/env';
 
 let _db: ReturnType<typeof drizzle> | null = null;
 
-// Lazily create the drizzle instance so local tooling can run without a DB.
 export async function getDb() {
   if (!_db && process.env.DATABASE_URL) {
     try {
@@ -89,4 +88,57 @@ export async function getUserByOpenId(openId: string) {
   return result.length > 0 ? result[0] : undefined;
 }
 
-// TODO: add feature queries here as your schema grows.
+// Business Card CRUD operations
+
+export async function createBusinessCard(card: InsertBusinessCard): Promise<number> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  const result = await db.insert(businessCards).values(card);
+  return result[0].insertId;
+}
+
+export async function getBusinessCardsByUserId(userId: number): Promise<BusinessCard[]> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  return db.select().from(businessCards)
+    .where(eq(businessCards.userId, userId))
+    .orderBy(desc(businessCards.createdAt));
+}
+
+export async function getBusinessCardById(id: number, userId: number): Promise<BusinessCard | undefined> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  const result = await db.select().from(businessCards)
+    .where(and(eq(businessCards.id, id), eq(businessCards.userId, userId)))
+    .limit(1);
+
+  return result[0];
+}
+
+export async function updateBusinessCard(
+  id: number,
+  userId: number,
+  data: Partial<Pick<BusinessCard, 'name' | 'email' | 'phone' | 'title' | 'company'>>
+): Promise<boolean> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  const result = await db.update(businessCards)
+    .set(data)
+    .where(and(eq(businessCards.id, id), eq(businessCards.userId, userId)));
+
+  return result[0].affectedRows > 0;
+}
+
+export async function deleteBusinessCard(id: number, userId: number): Promise<boolean> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  const result = await db.delete(businessCards)
+    .where(and(eq(businessCards.id, id), eq(businessCards.userId, userId)));
+
+  return result[0].affectedRows > 0;
+}
