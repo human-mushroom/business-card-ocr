@@ -18,7 +18,17 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Camera, Upload, Loader2, CheckCircle, User, Building2, Mail, Phone, Briefcase, Plus, Calendar } from "lucide-react";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { Camera, Upload, Loader2, CheckCircle, User, Building2, Plus, Calendar, Trash2, Settings } from "lucide-react";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
 
@@ -44,11 +54,14 @@ export default function ScanCard() {
   const [processingCards, setProcessingCards] = useState<ProcessingCard[]>([]);
   const [selectedEventId, setSelectedEventId] = useState<number | null>(null);
   const [newEventDialogOpen, setNewEventDialogOpen] = useState(false);
+  const [manageEventsDialogOpen, setManageEventsDialogOpen] = useState(false);
+  const [deleteEventId, setDeleteEventId] = useState<number | null>(null);
   const [newEventName, setNewEventName] = useState("");
 
   const { data: events, refetch: refetchEvents } = trpc.event.list.useQuery();
   const uploadMutation = trpc.businessCard.upload.useMutation();
   const createEventMutation = trpc.event.create.useMutation();
+  const deleteEventMutation = trpc.event.delete.useMutation();
 
   const handleFileSelect = async (file: File) => {
     if (!file.type.startsWith("image/")) {
@@ -128,6 +141,23 @@ export default function ScanCard() {
     }
   };
 
+  const handleDeleteEvent = async () => {
+    if (!deleteEventId) return;
+
+    try {
+      await deleteEventMutation.mutateAsync({ id: deleteEventId });
+      toast.success("イベントを削除しました");
+      setDeleteEventId(null);
+      // If the deleted event was selected, reset selection
+      if (selectedEventId === deleteEventId) {
+        setSelectedEventId(null);
+      }
+      refetchEvents();
+    } catch (error) {
+      toast.error("イベントの削除に失敗しました");
+    }
+  };
+
   const clearCompleted = () => {
     setProcessingCards((prev) => prev.filter((card) => card.status === "processing"));
   };
@@ -179,8 +209,17 @@ export default function ScanCard() {
               variant="outline"
               size="icon"
               onClick={() => setNewEventDialogOpen(true)}
+              title="新規イベント作成"
             >
               <Plus className="w-4 h-4" />
+            </Button>
+            <Button
+              variant="outline"
+              size="icon"
+              onClick={() => setManageEventsDialogOpen(true)}
+              title="イベント管理"
+            >
+              <Settings className="w-4 h-4" />
             </Button>
           </div>
         </CardContent>
@@ -357,6 +396,76 @@ export default function ScanCard() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {/* Manage Events Dialog */}
+      <Dialog open={manageEventsDialogOpen} onOpenChange={setManageEventsDialogOpen}>
+        <DialogContent className="sm:max-w-[500px]">
+          <DialogHeader>
+            <DialogTitle>イベント管理</DialogTitle>
+            <DialogDescription>
+              登録されているイベントの一覧です。不要なイベントを削除できます。
+            </DialogDescription>
+          </DialogHeader>
+          <div className="py-4">
+            {events && events.length > 0 ? (
+              <div className="space-y-2 max-h-[300px] overflow-y-auto">
+                {events.map((event) => (
+                  <div
+                    key={event.id}
+                    className="flex items-center justify-between p-3 rounded-lg border bg-card"
+                  >
+                    <div className="flex items-center gap-2">
+                      <Calendar className="w-4 h-4 text-muted-foreground" />
+                      <span className="text-sm font-medium">{event.name}</span>
+                    </div>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      onClick={() => setDeleteEventId(event.id)}
+                    >
+                      <Trash2 className="w-4 h-4 text-destructive" />
+                    </Button>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="text-center py-8 text-muted-foreground">
+                <Calendar className="w-8 h-8 mx-auto mb-2 opacity-50" />
+                <p className="text-sm">イベントがありません</p>
+              </div>
+            )}
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setManageEventsDialogOpen(false)}>
+              閉じる
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Delete Event Confirmation */}
+      <AlertDialog
+        open={!!deleteEventId}
+        onOpenChange={() => setDeleteEventId(null)}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>イベントを削除しますか？</AlertDialogTitle>
+            <AlertDialogDescription>
+              このイベントを削除しても、関連する名刺データは削除されません。名刺のイベント情報は「イベントなし」になります。
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>キャンセル</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={handleDeleteEvent}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              {deleteEventMutation.isPending ? "削除中..." : "削除"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
