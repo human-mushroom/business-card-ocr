@@ -134,6 +134,22 @@ export default function CardList() {
     }
   };
 
+  // Handle inline event change
+  const handleInlineEventChange = async (cardId: number, newEventId: string) => {
+    const eventId = newEventId === "none" ? null : parseInt(newEventId);
+    
+    try {
+      await updateMutation.mutateAsync({
+        id: cardId,
+        eventId: eventId,
+      });
+      toast.success("イベントを更新しました");
+      refetch();
+    } catch (error) {
+      toast.error("イベントの更新に失敗しました");
+    }
+  };
+
   if (isLoading) {
     return (
       <div className="space-y-4">
@@ -213,7 +229,7 @@ export default function CardList() {
                       <TableHead style={{ width: "120px", minWidth: "120px" }}>役職</TableHead>
                       <TableHead style={{ width: "180px", minWidth: "180px" }}>メール</TableHead>
                       <TableHead style={{ width: "130px", minWidth: "130px" }}>電話番号</TableHead>
-                      <TableHead style={{ width: "140px", minWidth: "140px" }}>イベント</TableHead>
+                      <TableHead style={{ width: "180px", minWidth: "180px" }}>イベント</TableHead>
                       <TableHead style={{ width: "150px", minWidth: "150px" }}>備考</TableHead>
                       <TableHead style={{ width: "120px", minWidth: "120px" }}>追加者</TableHead>
                       <TableHead style={{ width: "100px", minWidth: "100px" }}>操作</TableHead>
@@ -268,17 +284,23 @@ export default function CardList() {
                             "-"
                           )}
                         </TableCell>
-                        <TableCell style={{ width: "140px", minWidth: "140px" }}>
-                          {card.eventName ? (
-                            <div className="flex items-center gap-1">
-                              <Calendar className="w-3 h-3 text-muted-foreground shrink-0" />
-                              <span className="truncate block max-w-[110px] text-sm">
-                                {card.eventName}
-                              </span>
-                            </div>
-                          ) : (
-                            "-"
-                          )}
+                        <TableCell style={{ width: "180px", minWidth: "180px" }}>
+                          <Select
+                            value={card.eventId?.toString() ?? "none"}
+                            onValueChange={(value) => handleInlineEventChange(card.id, value)}
+                          >
+                            <SelectTrigger className="h-8 text-xs">
+                              <SelectValue placeholder="イベントを選択" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="none">イベントなし</SelectItem>
+                              {events?.map((event) => (
+                                <SelectItem key={event.id} value={event.id.toString()}>
+                                  {event.name}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
                         </TableCell>
                         <TableCell style={{ width: "150px", minWidth: "150px" }}>
                           {card.notes ? (
