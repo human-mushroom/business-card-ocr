@@ -38,7 +38,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
-import { Edit, Trash2, Loader2, CreditCard, Filter, X, ZoomIn, RefreshCw, Plus, Settings } from "lucide-react";
+import { Edit, Trash2, Loader2, CreditCard, Filter, X, ZoomIn, RefreshCw, Plus, Settings, Download } from "lucide-react";
 import { useState, useMemo } from "react";
 import { toast } from "sonner";
 
@@ -83,6 +83,68 @@ export default function CardList() {
   const [newEventName, setNewEventName] = useState("");
 
   const { data: cards, isLoading, refetch } = trpc.businessCard.list.useQuery();
+
+  const handleExportCSV = () => {
+    if (!cards || cards.length === 0) {
+      toast.error("エクスポートするデータがありません");
+      return;
+    }
+
+    const headers = [
+      "名前", "メール", "会社HP", "会社住所", "会社名", "携帯番号",
+      "肩書き", "部署", "電話番号", "Leads Resource", "Contact Person",
+      "Industry", "Status", "Concern", "Last Follow-up", "Next Follow-up",
+      "Meeting Notes", "Created By", "Created At"
+    ];
+
+    const dataToExport = filterEventId === "all" ? cards : filteredCards;
+
+    const rows = dataToExport.map(card => [
+      card.name || "",
+      card.email || "",
+      card.companyWebsite || "",
+      card.companyAddress || "",
+      card.company || "",
+      card.mobile || "",
+      card.title || "",
+      card.department || "",
+      card.phone || "",
+      card.leadsResourceName || "",
+      card.contactPerson || "",
+      card.industry || "",
+      card.currentStatus || "",
+      card.concerns || "",
+      card.lastFollowUpDate ? new Date(card.lastFollowUpDate).toLocaleDateString("ja-JP") : "",
+      card.nextFollowUpDate ? new Date(card.nextFollowUpDate).toLocaleDateString("ja-JP") : "",
+      card.meetingNotes || "",
+      card.createdBy || "",
+      new Date(card.createdAt).toLocaleDateString("ja-JP")
+    ]);
+
+    const escapeCSV = (value: string) => {
+      if (value.includes(",") || value.includes("\"") || value.includes("\n")) {
+        return `"${value.replace(/"/g, '""')}"`;
+      }
+      return value;
+    };
+
+    const csvContent = [
+      headers.map(escapeCSV).join(","),
+      ...rows.map(row => row.map(escapeCSV).join(","))
+    ].join("\n");
+
+    const BOM = "\uFEFF";
+    const blob = new Blob([BOM + csvContent], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `business_cards_${new Date().toISOString().split("T")[0]}.csv`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+    toast.success(`${dataToExport.length}件の名刺をエクスポートしました`);
+  };
   const { data: events, refetch: refetchEvents } = trpc.event.list.useQuery();
   const { data: industries, refetch: refetchIndustries } = trpc.industry.list.useQuery();
   const { data: statuses, refetch: refetchStatuses } = trpc.status.list.useQuery();
@@ -272,6 +334,10 @@ export default function CardList() {
           </p>
         </div>
         <div className="flex gap-2">
+          <Button variant="outline" size="sm" onClick={handleExportCSV}>
+            <Download className="w-4 h-4 mr-1" />
+            CSVエクスポート
+          </Button>
           <Button variant="outline" size="sm" onClick={() => setShowEventManager(true)}>
             <Settings className="w-4 h-4 mr-1" />
             イベント管理
