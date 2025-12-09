@@ -39,8 +39,8 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
-import { Edit2, Trash2, Building2, Mail, Phone, User, Briefcase, UserCircle, Calendar, FileText } from "lucide-react";
-import { useState } from "react";
+import { Edit2, Trash2, Building2, Mail, Phone, User, Briefcase, UserCircle, Calendar, FileText, Filter } from "lucide-react";
+import { useState, useMemo } from "react";
 import { toast } from "sonner";
 
 type BusinessCard = {
@@ -66,6 +66,7 @@ export default function CardList() {
 
   const [editingCard, setEditingCard] = useState<BusinessCard | null>(null);
   const [deleteCardId, setDeleteCardId] = useState<number | null>(null);
+  const [filterEventId, setFilterEventId] = useState<string>("all");
   const [editForm, setEditForm] = useState({
     name: "",
     email: "",
@@ -75,6 +76,15 @@ export default function CardList() {
     notes: "",
     eventId: null as number | null,
   });
+
+  // Filter cards based on selected event
+  const filteredCards = useMemo(() => {
+    if (!cards) return [];
+    if (filterEventId === "all") return cards;
+    if (filterEventId === "none") return cards.filter((card) => !card.eventId);
+    const eventId = parseInt(filterEventId);
+    return cards.filter((card) => card.eventId === eventId);
+  }, [cards, filterEventId]);
 
   const handleEdit = (card: BusinessCard) => {
     setEditingCard(card);
@@ -148,11 +158,48 @@ export default function CardList() {
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-bold tracking-tight">名刺一覧</h1>
         <span className="text-sm text-muted-foreground">
-          {cards?.length || 0} 件
+          {filteredCards.length} 件
+          {filterEventId !== "all" && cards && ` / 全${cards.length}件`}
         </span>
       </div>
 
-      {cards && cards.length > 0 ? (
+      {/* Event Filter */}
+      <Card>
+        <CardContent className="py-4">
+          <div className="flex items-center gap-3">
+            <Filter className="w-4 h-4 text-muted-foreground" />
+            <Label className="text-sm font-medium">イベントで絞り込み:</Label>
+            <Select
+              value={filterEventId}
+              onValueChange={setFilterEventId}
+            >
+              <SelectTrigger className="w-[250px]">
+                <SelectValue placeholder="すべてのイベント" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">すべて表示</SelectItem>
+                <SelectItem value="none">イベントなし</SelectItem>
+                {events?.map((event) => (
+                  <SelectItem key={event.id} value={event.id.toString()}>
+                    {event.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            {filterEventId !== "all" && (
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setFilterEventId("all")}
+              >
+                クリア
+              </Button>
+            )}
+          </div>
+        </CardContent>
+      </Card>
+
+      {filteredCards.length > 0 ? (
         <Card>
           <CardContent className="p-0">
             <ScrollArea className="w-full">
@@ -173,7 +220,7 @@ export default function CardList() {
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {cards.map((card) => (
+                    {filteredCards.map((card) => (
                       <TableRow key={card.id}>
                         <TableCell style={{ width: "80px", minWidth: "80px" }}>
                           {card.imageUrl ? (
@@ -284,10 +331,23 @@ export default function CardList() {
         <Card>
           <CardContent className="flex flex-col items-center justify-center py-16">
             <User className="w-12 h-12 text-muted-foreground mb-4" />
-            <h3 className="text-lg font-medium mb-2">名刺がありません</h3>
+            <h3 className="text-lg font-medium mb-2">
+              {filterEventId !== "all" ? "該当する名刺がありません" : "名刺がありません"}
+            </h3>
             <p className="text-sm text-muted-foreground text-center">
-              「名刺をスキャン」から名刺を追加してください
+              {filterEventId !== "all"
+                ? "フィルターを変更するか、「名刺をスキャン」から名刺を追加してください"
+                : "「名刺をスキャン」から名刺を追加してください"}
             </p>
+            {filterEventId !== "all" && (
+              <Button
+                variant="outline"
+                className="mt-4"
+                onClick={() => setFilterEventId("all")}
+              >
+                フィルターをクリア
+              </Button>
+            )}
           </CardContent>
         </Card>
       )}
