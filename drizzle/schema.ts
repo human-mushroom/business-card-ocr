@@ -31,6 +31,30 @@ export type Event = typeof events.$inferSelect;
 export type InsertEvent = typeof events.$inferInsert;
 
 /**
+ * Industries table - stores industry options for dropdown
+ */
+export const industries = mysqlTable("industries", {
+  id: int("id").autoincrement().primaryKey(),
+  name: varchar("name", { length: 255 }).notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+export type Industry = typeof industries.$inferSelect;
+export type InsertIndustry = typeof industries.$inferInsert;
+
+/**
+ * Statuses table - stores status options for dropdown
+ */
+export const statuses = mysqlTable("statuses", {
+  id: int("id").autoincrement().primaryKey(),
+  name: varchar("name", { length: 255 }).notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+export type Status = typeof statuses.$inferSelect;
+export type InsertStatus = typeof statuses.$inferInsert;
+
+/**
  * Business cards table - stores OCR extracted information and manual inputs
  * Fields based on JP team requirements
  */
@@ -53,7 +77,7 @@ export const businessCards = mysqlTable("business_cards", {
   contactPerson: varchar("contactPerson", { length: 255 }),  // Contact Person - who will follow this guy
   industry: varchar("industry", { length: 255 }),            // Industry (can use AI)
   currentStatus: varchar("currentStatus", { length: 100 }),  // Current Status - following status
-  concerns: text("concerns"),                                // 対方需求/concern - meeting notes after MTG
+  concerns: text("concerns"),                                // Concern - meeting notes after MTG
   lastFollowUpDate: date("lastFollowUpDate"),               // Last Follow-up Date
   nextFollowUpDate: date("nextFollowUpDate"),               // Next Follow-up Date
   meetingNotes: text("meetingNotes"),                        // meeting notes - can attach meeting file

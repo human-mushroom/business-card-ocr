@@ -53,3 +53,12 @@
 - [x] 新フィールド追加：会社HP、会社住所、携帯番号、部署、Leads resource、Contact Person、Industry、Current Status、対方需求/concern、Last Follow-up Date、Next Follow-up Date、meeting notes、created time
 - [x] OCRで新フィールドを抽出するように更新
 - [x] UIを新フィールドに対応
+
+## 新機能追加（v8）
+- [x] 各レコードに再OCRボタンを追加
+- [x] Created Byを正確に記録・更新
+- [x] Contact Personをログインユーザーから選択可能に
+- [x] Industryプルダウン（新規追加・削除可能）
+- [x] Statusプルダウン（日本語ステータス）
+- [x] 「対方需求/Concern」を「Concern」に名称変更
+- [x] Concern、Last Follow-up、Next Follow-up、Meeting Notesをテキスト入力対応

@@ -1,0 +1,9 @@
+{
+  "query": "\nCREATE TABLE IF NOT EXISTS industries (\n  id INT AUTO_INCREMENT PRIMARY KEY,\n  name VARCHAR(255) NOT NULL,\n  createdAt TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL\n);\n\nCREATE TABLE IF NOT EXISTS statuses (\n  id INT AUTO_INCREMENT PRIMARY KEY,\n  name VARCHAR(255) NOT NULL,\n  createdAt TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL\n);\n\nINSERT INTO statuses (name) VALUES \n('初回連絡'),\n('メール送信済み'),\n('フォローアップ中'),\n('見積中'),\n('商談中'),\n('契約済み'),\n('保留'),\n('失注');\n\nINSERT INTO industries (name) VALUES \n('IT・テクノロジー'),\n('製造業'),\n('金融・保険'),\n('不動産'),\n('小売・流通'),\n('医療・ヘルスケア'),\n('教育'),\n('コンサルティング'),\n('広告・マーケティング'),\n('その他');\n",
+  "command": "mysql --batch --raw --column-names --default-character-set=utf8mb4 --host gateway02.us-east-1.prod.aws.tidbcloud.com --port 4000 --user 4PhSZU2gyGtfMcz.bd61cb5b77bc --database FAgwFZ8J6see3BPbp4i2WX --execute \nCREATE TABLE IF NOT EXISTS industries (\n  id INT AUTO_INCREMENT PRIMARY KEY,\n  name VARCHAR(255) NOT NULL,\n  createdAt TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL\n);\n\nCREATE TABLE IF NOT EXISTS statuses (\n  id INT AUTO_INCREMENT PRIMARY KEY,\n  name VARCHAR(255) NOT NULL,\n  createdAt TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL\n);\n\nINSERT INTO statuses (name) VALUES \n('初回連絡'),\n('メール送信済み'),\n('フォローアップ中'),\n('見積中'),\n('商談中'),\n('契約済み'),\n('保留'),\n('失注');\n\nINSERT INTO industries (name) VALUES \n('IT・テクノロジー'),\n('製造業'),\n('金融・保険'),\n('不動産'),\n('小売・流通'),\n('医療・ヘルスケア'),\n('教育'),\n('コンサルティング'),\n('広告・マーケティング'),\n('その他');\n",
+  "rows": [],
+  "messages": [],
+  "stdout": "",
+  "stderr": "",
+  "execution_time_ms": 2643
+}

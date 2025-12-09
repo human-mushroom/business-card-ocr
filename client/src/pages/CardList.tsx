@@ -38,7 +38,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
-import { Edit, Trash2, Loader2, CreditCard, Filter, X, ZoomIn } from "lucide-react";
+import { Edit, Trash2, Loader2, CreditCard, Filter, X, ZoomIn, RefreshCw, Plus, Settings } from "lucide-react";
 import { useState, useMemo } from "react";
 import { toast } from "sonner";
 
@@ -74,13 +74,26 @@ export default function CardList() {
   const [deleteCardId, setDeleteCardId] = useState<number | null>(null);
   const [filterEventId, setFilterEventId] = useState<string>("all");
   const [previewImage, setPreviewImage] = useState<string | null>(null);
+  const [reocrId, setReocrId] = useState<number | null>(null);
+  const [newIndustry, setNewIndustry] = useState("");
+  const [newStatus, setNewStatus] = useState("");
+  const [showIndustryManager, setShowIndustryManager] = useState(false);
+  const [showStatusManager, setShowStatusManager] = useState(false);
 
   const { data: cards, isLoading, refetch } = trpc.businessCard.list.useQuery();
   const { data: events } = trpc.event.list.useQuery();
+  const { data: industries, refetch: refetchIndustries } = trpc.industry.list.useQuery();
+  const { data: statuses, refetch: refetchStatuses } = trpc.status.list.useQuery();
+  const { data: users } = trpc.users.list.useQuery();
+  
   const updateMutation = trpc.businessCard.update.useMutation();
   const deleteMutation = trpc.businessCard.delete.useMutation();
+  const reocrMutation = trpc.businessCard.reocr.useMutation();
+  const createIndustryMutation = trpc.industry.create.useMutation();
+  const deleteIndustryMutation = trpc.industry.delete.useMutation();
+  const createStatusMutation = trpc.status.create.useMutation();
+  const deleteStatusMutation = trpc.status.delete.useMutation();
 
-  // Filter cards by event
   const filteredCards = useMemo(() => {
     if (!cards) return [];
     if (filterEventId === "all") return cards;
@@ -94,7 +107,6 @@ export default function CardList() {
 
   const handleSaveEdit = async () => {
     if (!editingCard) return;
-
     try {
       await updateMutation.mutateAsync({
         id: editingCard.id,
@@ -115,6 +127,7 @@ export default function CardList() {
         lastFollowUpDate: editingCard.lastFollowUpDate ? new Date(editingCard.lastFollowUpDate).toISOString().split('T')[0] : null,
         nextFollowUpDate: editingCard.nextFollowUpDate ? new Date(editingCard.nextFollowUpDate).toISOString().split('T')[0] : null,
         meetingNotes: editingCard.meetingNotes,
+        createdBy: editingCard.createdBy,
       });
       toast.success("名刺情報を更新しました");
       setEditingCard(null);
@@ -126,7 +139,6 @@ export default function CardList() {
 
   const handleDelete = async () => {
     if (!deleteCardId) return;
-
     try {
       await deleteMutation.mutateAsync({ id: deleteCardId });
       toast.success("名刺を削除しました");
@@ -137,16 +149,70 @@ export default function CardList() {
     }
   };
 
-  const handleInlineEventChange = async (cardId: number, eventId: number | null) => {
+  const handleReocr = async (cardId: number) => {
+    setReocrId(cardId);
     try {
-      await updateMutation.mutateAsync({
-        id: cardId,
-        leadsResource: eventId,
-      });
-      toast.success("Leads Resourceを更新しました");
+      await reocrMutation.mutateAsync({ id: cardId });
+      toast.success("再OCRが完了しました");
+      refetch();
+    } catch (error) {
+      toast.error("再OCRに失敗しました");
+    } finally {
+      setReocrId(null);
+    }
+  };
+
+  const handleInlineChange = async (cardId: number, field: string, value: string | number | null) => {
+    try {
+      await updateMutation.mutateAsync({ id: cardId, [field]: value });
+      toast.success("更新しました");
       refetch();
     } catch (error) {
       toast.error("更新に失敗しました");
+    }
+  };
+
+  const handleAddIndustry = async () => {
+    if (!newIndustry.trim()) return;
+    try {
+      await createIndustryMutation.mutateAsync({ name: newIndustry.trim() });
+      toast.success("業種を追加しました");
+      setNewIndustry("");
+      refetchIndustries();
+    } catch (error) {
+      toast.error("追加に失敗しました");
+    }
+  };
+
+  const handleDeleteIndustry = async (id: number) => {
+    try {
+      await deleteIndustryMutation.mutateAsync({ id });
+      toast.success("業種を削除しました");
+      refetchIndustries();
+    } catch (error) {
+      toast.error("削除に失敗しました");
+    }
+  };
+
+  const handleAddStatus = async () => {
+    if (!newStatus.trim()) return;
+    try {
+      await createStatusMutation.mutateAsync({ name: newStatus.trim() });
+      toast.success("ステータスを追加しました");
+      setNewStatus("");
+      refetchStatuses();
+    } catch (error) {
+      toast.error("追加に失敗しました");
+    }
+  };
+
+  const handleDeleteStatus = async (id: number) => {
+    try {
+      await deleteStatusMutation.mutateAsync({ id });
+      toast.success("ステータスを削除しました");
+      refetchStatuses();
+    } catch (error) {
+      toast.error("削除に失敗しました");
     }
   };
 
@@ -174,6 +240,16 @@ export default function CardList() {
               : `${filteredCards.length}件 / 全${cards?.length || 0}件`
             }
           </p>
+        </div>
+        <div className="flex gap-2">
+          <Button variant="outline" size="sm" onClick={() => setShowIndustryManager(true)}>
+            <Settings className="w-4 h-4 mr-1" />
+            業種管理
+          </Button>
+          <Button variant="outline" size="sm" onClick={() => setShowStatusManager(true)}>
+            <Settings className="w-4 h-4 mr-1" />
+            ステータス管理
+          </Button>
         </div>
       </div>
 
@@ -215,7 +291,7 @@ export default function CardList() {
       <Card>
         <CardContent className="p-0">
           <ScrollArea className="w-full">
-            <div className="min-w-[2000px]">
+            <div className="min-w-[2400px]">
               <Table>
                 <TableHeader>
                   <TableRow>
@@ -230,16 +306,16 @@ export default function CardList() {
                     <TableHead className="w-[100px]">部署</TableHead>
                     <TableHead className="w-[120px]">電話番号</TableHead>
                     <TableHead className="w-[180px]">Leads Resource</TableHead>
-                    <TableHead className="w-[100px]">Contact Person</TableHead>
-                    <TableHead className="w-[100px]">Industry</TableHead>
-                    <TableHead className="w-[100px]">Status</TableHead>
-                    <TableHead className="w-[200px]">対方需求/Concern</TableHead>
-                    <TableHead className="w-[100px]">Last Follow-up</TableHead>
-                    <TableHead className="w-[100px]">Next Follow-up</TableHead>
+                    <TableHead className="w-[150px]">Contact Person</TableHead>
+                    <TableHead className="w-[150px]">Industry</TableHead>
+                    <TableHead className="w-[150px]">Status</TableHead>
+                    <TableHead className="w-[200px]">Concern</TableHead>
+                    <TableHead className="w-[120px]">Last Follow-up</TableHead>
+                    <TableHead className="w-[120px]">Next Follow-up</TableHead>
                     <TableHead className="w-[200px]">Meeting Notes</TableHead>
-                    <TableHead className="w-[100px]">Created By</TableHead>
+                    <TableHead className="w-[120px]">Created By</TableHead>
                     <TableHead className="w-[100px]">Created Time</TableHead>
-                    <TableHead className="w-[80px]">操作</TableHead>
+                    <TableHead className="w-[120px]">操作</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -259,11 +335,7 @@ export default function CardList() {
                               className="relative w-16 h-10 cursor-pointer group"
                               onClick={() => setPreviewImage(card.imageUrl)}
                             >
-                              <img
-                                src={card.imageUrl}
-                                alt="名刺"
-                                className="w-full h-full object-cover rounded"
-                              />
+                              <img src={card.imageUrl} alt="名刺" className="w-full h-full object-cover rounded" />
                               <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center rounded">
                                 <ZoomIn className="w-4 h-4 text-white" />
                               </div>
@@ -292,9 +364,7 @@ export default function CardList() {
                         <TableCell>
                           <Select
                             value={card.leadsResource?.toString() ?? "none"}
-                            onValueChange={(value) => 
-                              handleInlineEventChange(card.id, value === "none" ? null : parseInt(value))
-                            }
+                            onValueChange={(value) => handleInlineChange(card.id, "leadsResource", value === "none" ? null : parseInt(value))}
                           >
                             <SelectTrigger className="h-8 w-[160px]">
                               <SelectValue />
@@ -302,24 +372,128 @@ export default function CardList() {
                             <SelectContent>
                               <SelectItem value="none">-</SelectItem>
                               {events?.map((event) => (
-                                <SelectItem key={event.id} value={event.id.toString()}>
-                                  {event.name}
+                                <SelectItem key={event.id} value={event.id.toString()}>{event.name}</SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        </TableCell>
+                        <TableCell>
+                          <Select
+                            value={card.contactPerson ?? "none"}
+                            onValueChange={(value) => handleInlineChange(card.id, "contactPerson", value === "none" ? null : value)}
+                          >
+                            <SelectTrigger className="h-8 w-[130px]">
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="none">-</SelectItem>
+                              {users?.map((user) => (
+                                <SelectItem key={user.id} value={user.name || user.email || `User ${user.id}`}>
+                                  {user.name || user.email || `User ${user.id}`}
                                 </SelectItem>
                               ))}
                             </SelectContent>
                           </Select>
                         </TableCell>
-                        <TableCell className="truncate max-w-[100px]">{card.contactPerson || "-"}</TableCell>
-                        <TableCell className="truncate max-w-[100px]">{card.industry || "-"}</TableCell>
-                        <TableCell className="truncate max-w-[100px]">{card.currentStatus || "-"}</TableCell>
-                        <TableCell className="truncate max-w-[200px]">{card.concerns || "-"}</TableCell>
-                        <TableCell>{formatDate(card.lastFollowUpDate)}</TableCell>
-                        <TableCell>{formatDate(card.nextFollowUpDate)}</TableCell>
-                        <TableCell className="truncate max-w-[200px]">{card.meetingNotes || "-"}</TableCell>
-                        <TableCell className="truncate max-w-[100px]">{card.createdBy || "-"}</TableCell>
+                        <TableCell>
+                          <Select
+                            value={card.industry ?? "none"}
+                            onValueChange={(value) => handleInlineChange(card.id, "industry", value === "none" ? null : value)}
+                          >
+                            <SelectTrigger className="h-8 w-[130px]">
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="none">-</SelectItem>
+                              {industries?.map((ind) => (
+                                <SelectItem key={ind.id} value={ind.name}>{ind.name}</SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        </TableCell>
+                        <TableCell>
+                          <Select
+                            value={card.currentStatus ?? "none"}
+                            onValueChange={(value) => handleInlineChange(card.id, "currentStatus", value === "none" ? null : value)}
+                          >
+                            <SelectTrigger className="h-8 w-[130px]">
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="none">-</SelectItem>
+                              {statuses?.map((status) => (
+                                <SelectItem key={status.id} value={status.name}>{status.name}</SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        </TableCell>
+                        <TableCell>
+                          <Input
+                            className="h-8 w-[180px]"
+                            value={card.concerns || ""}
+                            onChange={(e) => handleInlineChange(card.id, "concerns", e.target.value || null)}
+                            placeholder="入力..."
+                          />
+                        </TableCell>
+                        <TableCell>
+                          <Input
+                            type="date"
+                            className="h-8 w-[110px]"
+                            value={card.lastFollowUpDate ? new Date(card.lastFollowUpDate).toISOString().split('T')[0] : ""}
+                            onChange={(e) => handleInlineChange(card.id, "lastFollowUpDate", e.target.value || null)}
+                          />
+                        </TableCell>
+                        <TableCell>
+                          <Input
+                            type="date"
+                            className="h-8 w-[110px]"
+                            value={card.nextFollowUpDate ? new Date(card.nextFollowUpDate).toISOString().split('T')[0] : ""}
+                            onChange={(e) => handleInlineChange(card.id, "nextFollowUpDate", e.target.value || null)}
+                          />
+                        </TableCell>
+                        <TableCell>
+                          <Input
+                            className="h-8 w-[180px]"
+                            value={card.meetingNotes || ""}
+                            onChange={(e) => handleInlineChange(card.id, "meetingNotes", e.target.value || null)}
+                            placeholder="入力..."
+                          />
+                        </TableCell>
+                        <TableCell>
+                          <Select
+                            value={card.createdBy ?? "none"}
+                            onValueChange={(value) => handleInlineChange(card.id, "createdBy", value === "none" ? null : value)}
+                          >
+                            <SelectTrigger className="h-8 w-[100px]">
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="none">-</SelectItem>
+                              {users?.map((user) => (
+                                <SelectItem key={user.id} value={user.name || user.email || `User ${user.id}`}>
+                                  {user.name || user.email || `User ${user.id}`}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        </TableCell>
                         <TableCell>{formatDate(card.createdAt)}</TableCell>
                         <TableCell>
                           <div className="flex gap-1">
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              className="h-8 w-8"
+                              onClick={() => handleReocr(card.id)}
+                              disabled={reocrId === card.id}
+                              title="再OCR"
+                            >
+                              {reocrId === card.id ? (
+                                <Loader2 className="w-4 h-4 animate-spin" />
+                              ) : (
+                                <RefreshCw className="w-4 h-4" />
+                              )}
+                            </Button>
                             <Button
                               variant="ghost"
                               size="icon"
@@ -357,13 +531,75 @@ export default function CardList() {
           </DialogHeader>
           {previewImage && (
             <div className="flex justify-center">
-              <img
-                src={previewImage}
-                alt="名刺"
-                className="max-w-full max-h-[70vh] object-contain rounded-lg"
-              />
+              <img src={previewImage} alt="名刺" className="max-w-full max-h-[70vh] object-contain rounded-lg" />
             </div>
           )}
+        </DialogContent>
+      </Dialog>
+
+      {/* Industry Manager Dialog */}
+      <Dialog open={showIndustryManager} onOpenChange={setShowIndustryManager}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>業種管理</DialogTitle>
+            <DialogDescription>業種の追加・削除ができます</DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div className="flex gap-2">
+              <Input
+                placeholder="新しい業種名"
+                value={newIndustry}
+                onChange={(e) => setNewIndustry(e.target.value)}
+              />
+              <Button onClick={handleAddIndustry} disabled={!newIndustry.trim()}>
+                <Plus className="w-4 h-4 mr-1" />
+                追加
+              </Button>
+            </div>
+            <div className="space-y-2 max-h-64 overflow-y-auto">
+              {industries?.map((ind) => (
+                <div key={ind.id} className="flex items-center justify-between p-2 bg-muted rounded">
+                  <span>{ind.name}</span>
+                  <Button variant="ghost" size="sm" onClick={() => handleDeleteIndustry(ind.id)}>
+                    <Trash2 className="w-4 h-4 text-destructive" />
+                  </Button>
+                </div>
+              ))}
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Status Manager Dialog */}
+      <Dialog open={showStatusManager} onOpenChange={setShowStatusManager}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>ステータス管理</DialogTitle>
+            <DialogDescription>ステータスの追加・削除ができます</DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div className="flex gap-2">
+              <Input
+                placeholder="新しいステータス名"
+                value={newStatus}
+                onChange={(e) => setNewStatus(e.target.value)}
+              />
+              <Button onClick={handleAddStatus} disabled={!newStatus.trim()}>
+                <Plus className="w-4 h-4 mr-1" />
+                追加
+              </Button>
+            </div>
+            <div className="space-y-2 max-h-64 overflow-y-auto">
+              {statuses?.map((status) => (
+                <div key={status.id} className="flex items-center justify-between p-2 bg-muted rounded">
+                  <span>{status.name}</span>
+                  <Button variant="ghost" size="sm" onClick={() => handleDeleteStatus(status.id)}>
+                    <Trash2 className="w-4 h-4 text-destructive" />
+                  </Button>
+                </div>
+              ))}
+            </div>
+          </div>
         </DialogContent>
       </Dialog>
 
@@ -372,81 +608,52 @@ export default function CardList() {
         <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>名刺情報を編集</DialogTitle>
-            <DialogDescription>
-              名刺の情報を編集できます
-            </DialogDescription>
+            <DialogDescription>名刺の情報を編集できます</DialogDescription>
           </DialogHeader>
           {editingCard && (
             <div className="grid gap-4 py-4">
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <Label>名前</Label>
-                  <Input
-                    value={editingCard.name || ""}
-                    onChange={(e) => setEditingCard({ ...editingCard, name: e.target.value || null })}
-                  />
+                  <Input value={editingCard.name || ""} onChange={(e) => setEditingCard({ ...editingCard, name: e.target.value || null })} />
                 </div>
                 <div className="space-y-2">
                   <Label>メールアドレス</Label>
-                  <Input
-                    value={editingCard.email || ""}
-                    onChange={(e) => setEditingCard({ ...editingCard, email: e.target.value || null })}
-                  />
+                  <Input value={editingCard.email || ""} onChange={(e) => setEditingCard({ ...editingCard, email: e.target.value || null })} />
                 </div>
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <Label>会社HP</Label>
-                  <Input
-                    value={editingCard.companyWebsite || ""}
-                    onChange={(e) => setEditingCard({ ...editingCard, companyWebsite: e.target.value || null })}
-                  />
+                  <Input value={editingCard.companyWebsite || ""} onChange={(e) => setEditingCard({ ...editingCard, companyWebsite: e.target.value || null })} />
                 </div>
                 <div className="space-y-2">
                   <Label>会社名</Label>
-                  <Input
-                    value={editingCard.company || ""}
-                    onChange={(e) => setEditingCard({ ...editingCard, company: e.target.value || null })}
-                  />
+                  <Input value={editingCard.company || ""} onChange={(e) => setEditingCard({ ...editingCard, company: e.target.value || null })} />
                 </div>
               </div>
               <div className="space-y-2">
                 <Label>会社住所</Label>
-                <Input
-                  value={editingCard.companyAddress || ""}
-                  onChange={(e) => setEditingCard({ ...editingCard, companyAddress: e.target.value || null })}
-                />
+                <Input value={editingCard.companyAddress || ""} onChange={(e) => setEditingCard({ ...editingCard, companyAddress: e.target.value || null })} />
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <Label>携帯番号</Label>
-                  <Input
-                    value={editingCard.mobile || ""}
-                    onChange={(e) => setEditingCard({ ...editingCard, mobile: e.target.value || null })}
-                  />
+                  <Input value={editingCard.mobile || ""} onChange={(e) => setEditingCard({ ...editingCard, mobile: e.target.value || null })} />
                 </div>
                 <div className="space-y-2">
                   <Label>電話番号</Label>
-                  <Input
-                    value={editingCard.phone || ""}
-                    onChange={(e) => setEditingCard({ ...editingCard, phone: e.target.value || null })}
-                  />
+                  <Input value={editingCard.phone || ""} onChange={(e) => setEditingCard({ ...editingCard, phone: e.target.value || null })} />
                 </div>
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <Label>肩書き</Label>
-                  <Input
-                    value={editingCard.title || ""}
-                    onChange={(e) => setEditingCard({ ...editingCard, title: e.target.value || null })}
-                  />
+                  <Input value={editingCard.title || ""} onChange={(e) => setEditingCard({ ...editingCard, title: e.target.value || null })} />
                 </div>
                 <div className="space-y-2">
                   <Label>部署</Label>
-                  <Input
-                    value={editingCard.department || ""}
-                    onChange={(e) => setEditingCard({ ...editingCard, department: e.target.value || null })}
-                  />
+                  <Input value={editingCard.department || ""} onChange={(e) => setEditingCard({ ...editingCard, department: e.target.value || null })} />
                 </div>
               </div>
               <div className="grid grid-cols-2 gap-4">
@@ -454,50 +661,69 @@ export default function CardList() {
                   <Label>Leads Resource</Label>
                   <Select
                     value={editingCard.leadsResource?.toString() ?? "none"}
-                    onValueChange={(value) => setEditingCard({ 
-                      ...editingCard, 
-                      leadsResource: value === "none" ? null : parseInt(value) 
-                    })}
+                    onValueChange={(value) => setEditingCard({ ...editingCard, leadsResource: value === "none" ? null : parseInt(value) })}
                   >
-                    <SelectTrigger>
-                      <SelectValue />
-                    </SelectTrigger>
+                    <SelectTrigger><SelectValue /></SelectTrigger>
                     <SelectContent>
                       <SelectItem value="none">なし</SelectItem>
                       {events?.map((event) => (
-                        <SelectItem key={event.id} value={event.id.toString()}>
-                          {event.name}
-                        </SelectItem>
+                        <SelectItem key={event.id} value={event.id.toString()}>{event.name}</SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
                 </div>
                 <div className="space-y-2">
                   <Label>Contact Person</Label>
-                  <Input
-                    value={editingCard.contactPerson || ""}
-                    onChange={(e) => setEditingCard({ ...editingCard, contactPerson: e.target.value || null })}
-                  />
+                  <Select
+                    value={editingCard.contactPerson ?? "none"}
+                    onValueChange={(value) => setEditingCard({ ...editingCard, contactPerson: value === "none" ? null : value })}
+                  >
+                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="none">なし</SelectItem>
+                      {users?.map((user) => (
+                        <SelectItem key={user.id} value={user.name || user.email || `User ${user.id}`}>
+                          {user.name || user.email || `User ${user.id}`}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </div>
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <Label>Industry</Label>
-                  <Input
-                    value={editingCard.industry || ""}
-                    onChange={(e) => setEditingCard({ ...editingCard, industry: e.target.value || null })}
-                  />
+                  <Select
+                    value={editingCard.industry ?? "none"}
+                    onValueChange={(value) => setEditingCard({ ...editingCard, industry: value === "none" ? null : value })}
+                  >
+                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="none">なし</SelectItem>
+                      {industries?.map((ind) => (
+                        <SelectItem key={ind.id} value={ind.name}>{ind.name}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </div>
                 <div className="space-y-2">
-                  <Label>Current Status</Label>
-                  <Input
-                    value={editingCard.currentStatus || ""}
-                    onChange={(e) => setEditingCard({ ...editingCard, currentStatus: e.target.value || null })}
-                  />
+                  <Label>Status</Label>
+                  <Select
+                    value={editingCard.currentStatus ?? "none"}
+                    onValueChange={(value) => setEditingCard({ ...editingCard, currentStatus: value === "none" ? null : value })}
+                  >
+                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="none">なし</SelectItem>
+                      {statuses?.map((status) => (
+                        <SelectItem key={status.id} value={status.name}>{status.name}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </div>
               </div>
               <div className="space-y-2">
-                <Label>対方需求/Concern</Label>
+                <Label>Concern</Label>
                 <Textarea
                   value={editingCard.concerns || ""}
                   onChange={(e) => setEditingCard({ ...editingCard, concerns: e.target.value || null })}
@@ -510,10 +736,7 @@ export default function CardList() {
                   <Input
                     type="date"
                     value={editingCard.lastFollowUpDate ? new Date(editingCard.lastFollowUpDate).toISOString().split('T')[0] : ""}
-                    onChange={(e) => setEditingCard({ 
-                      ...editingCard, 
-                      lastFollowUpDate: e.target.value ? new Date(e.target.value) : null 
-                    })}
+                    onChange={(e) => setEditingCard({ ...editingCard, lastFollowUpDate: e.target.value ? new Date(e.target.value) : null })}
                   />
                 </div>
                 <div className="space-y-2">
@@ -521,10 +744,7 @@ export default function CardList() {
                   <Input
                     type="date"
                     value={editingCard.nextFollowUpDate ? new Date(editingCard.nextFollowUpDate).toISOString().split('T')[0] : ""}
-                    onChange={(e) => setEditingCard({ 
-                      ...editingCard, 
-                      nextFollowUpDate: e.target.value ? new Date(e.target.value) : null 
-                    })}
+                    onChange={(e) => setEditingCard({ ...editingCard, nextFollowUpDate: e.target.value ? new Date(e.target.value) : null })}
                   />
                 </div>
               </div>
@@ -536,12 +756,27 @@ export default function CardList() {
                   rows={4}
                 />
               </div>
+              <div className="space-y-2">
+                <Label>Created By</Label>
+                <Select
+                  value={editingCard.createdBy ?? "none"}
+                  onValueChange={(value) => setEditingCard({ ...editingCard, createdBy: value === "none" ? null : value })}
+                >
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="none">なし</SelectItem>
+                    {users?.map((user) => (
+                      <SelectItem key={user.id} value={user.name || user.email || `User ${user.id}`}>
+                        {user.name || user.email || `User ${user.id}`}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
             </div>
           )}
           <DialogFooter>
-            <Button variant="outline" onClick={() => setEditingCard(null)}>
-              キャンセル
-            </Button>
+            <Button variant="outline" onClick={() => setEditingCard(null)}>キャンセル</Button>
             <Button onClick={handleSaveEdit} disabled={updateMutation.isPending}>
               {updateMutation.isPending && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
               保存
@@ -555,15 +790,11 @@ export default function CardList() {
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>名刺を削除しますか？</AlertDialogTitle>
-            <AlertDialogDescription>
-              この操作は取り消せません。名刺データと画像が完全に削除されます。
-            </AlertDialogDescription>
+            <AlertDialogDescription>この操作は取り消せません。名刺データと画像が完全に削除されます。</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>キャンセル</AlertDialogCancel>
-            <AlertDialogAction onClick={handleDelete}>
-              削除
-            </AlertDialogAction>
+            <AlertDialogAction onClick={handleDelete}>削除</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

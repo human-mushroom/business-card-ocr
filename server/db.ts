@@ -1,6 +1,6 @@
 import { eq, desc } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/mysql2";
-import { InsertUser, users, businessCards, InsertBusinessCard, BusinessCard, events, InsertEvent, Event } from "../drizzle/schema";
+import { InsertUser, users, businessCards, InsertBusinessCard, BusinessCard, events, InsertEvent, Event, industries, InsertIndustry, Industry, statuses, InsertStatus, Status } from "../drizzle/schema";
 import { ENV } from './_core/env';
 
 let _db: ReturnType<typeof drizzle> | null = null;
@@ -114,6 +114,69 @@ export async function deleteEvent(id: number): Promise<boolean> {
     .where(eq(events.id, id));
 
   return result[0].affectedRows > 0;
+}
+
+// Industry CRUD operations
+
+export async function createIndustry(industry: InsertIndustry): Promise<number> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  const result = await db.insert(industries).values(industry);
+  return result[0].insertId;
+}
+
+export async function getAllIndustries(): Promise<Industry[]> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  return db.select().from(industries).orderBy(industries.name);
+}
+
+export async function deleteIndustry(id: number): Promise<boolean> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  const result = await db.delete(industries).where(eq(industries.id, id));
+  return result[0].affectedRows > 0;
+}
+
+// Status CRUD operations
+
+export async function createStatus(status: InsertStatus): Promise<number> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  const result = await db.insert(statuses).values(status);
+  return result[0].insertId;
+}
+
+export async function getAllStatuses(): Promise<Status[]> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  return db.select().from(statuses).orderBy(statuses.id);
+}
+
+export async function deleteStatus(id: number): Promise<boolean> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  const result = await db.delete(statuses).where(eq(statuses.id, id));
+  return result[0].affectedRows > 0;
+}
+
+// Get all users for Contact Person dropdown
+
+export async function getAllUsers(): Promise<{ id: number; name: string | null; email: string | null }[]> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  return db.select({
+    id: users.id,
+    name: users.name,
+    email: users.email,
+  }).from(users).orderBy(users.name);
 }
 
 // Business Card CRUD operations - Now public (all team members can view all cards)
