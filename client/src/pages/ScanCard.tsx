@@ -97,7 +97,6 @@ export default function ScanCard() {
           imageBase64: base64,
           mimeType: file.type,
           leadsResource: selectedEventId,
-          createdBy: user?.name || user?.email || "Unknown",
         });
 
         // Update the card with result

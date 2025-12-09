@@ -62,3 +62,6 @@
 - [x] Statusプルダウン（日本語ステータス）
 - [x] 「対方需求/Concern」を「Concern」に名称変更
 - [x] Concern、Last Follow-up、Next Follow-up、Meeting Notesをテキスト入力対応
+
+## 修正（v9）
+- [x] Created Byをアップロード時に自動的にアップロードした人の名前を設定

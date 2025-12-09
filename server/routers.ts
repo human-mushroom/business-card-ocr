@@ -113,9 +113,10 @@ export const appRouter = router({
         imageBase64: z.string(),
         mimeType: z.string().default("image/jpeg"),
         leadsResource: z.number().nullable().optional(),
-        createdBy: z.string().optional(),
       }))
-      .mutation(async ({ input }) => {
+      .mutation(async ({ input, ctx }) => {
+        // Get the current user's name for Created By
+        const createdBy = ctx.user?.name || ctx.user?.email || null;
         const buffer = Buffer.from(input.imageBase64, "base64");
         const ext = input.mimeType.split("/")[1] || "jpg";
         const fileKey = `business-cards/${nanoid()}/${nanoid()}.${ext}`;
@@ -187,7 +188,7 @@ Example: {"name": "山田太郎", "email": "yamada@example.com", "companyWebsite
           phone: extractedData.phone,
           industry: extractedData.industry,
           leadsResource: input.leadsResource ?? null,
-          createdBy: input.createdBy ?? null,
+          createdBy: createdBy,
           imageUrl,
           imageKey: fileKey,
         });
