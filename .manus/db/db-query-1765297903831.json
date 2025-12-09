@@ -1,0 +1,60 @@
+{
+  "query": "SELECT id, name, createdBy FROM business_cards LIMIT 10",
+  "command": "mysql --batch --raw --column-names --default-character-set=utf8mb4 --host gateway02.us-east-1.prod.aws.tidbcloud.com --port 4000 --user 4PhSZU2gyGtfMcz.bd61cb5b77bc --database FAgwFZ8J6see3BPbp4i2WX --execute SELECT id, name, createdBy FROM business_cards LIMIT 10",
+  "rows": [
+    {
+      "id": "1",
+      "name": "Maharshi Tuhin Kashyap",
+      "createdBy": "Yue Li"
+    },
+    {
+      "id": "2",
+      "name": "Arnab Laha",
+      "createdBy": "Yue Li"
+    },
+    {
+      "id": "30001",
+      "name": "MAKO FUJIMOTO",
+      "createdBy": "Yue Li"
+    },
+    {
+      "id": "30002",
+      "name": "Umang Sangani",
+      "createdBy": "Yue Li"
+    },
+    {
+      "id": "30003",
+      "name": "小嶋 雄嗣",
+      "createdBy": "Yue Li"
+    },
+    {
+      "id": "30004",
+      "name": "上林 秀行",
+      "createdBy": "Yue Li"
+    },
+    {
+      "id": "30005",
+      "name": "亀井 伸幸",
+      "createdBy": "Yue Li"
+    },
+    {
+      "id": "30006",
+      "name": "青目 健",
+      "createdBy": "Yue Li"
+    },
+    {
+      "id": "30007",
+      "name": "山口 記弘",
+      "createdBy": "Yue Li"
+    },
+    {
+      "id": "30008",
+      "name": "NULL",
+      "createdBy": "Yue Li"
+    }
+  ],
+  "messages": [],
+  "stdout": "id\tname\tcreatedBy\n1\tMaharshi Tuhin Kashyap\tYue Li\n2\tArnab Laha\tYue Li\n30001\tMAKO FUJIMOTO\tYue Li\n30002\tUmang Sangani\tYue Li\n30003\t小嶋 雄嗣\tYue Li\n30004\t上林 秀行\tYue Li\n30005\t亀井 伸幸\tYue Li\n30006\t青目 健\tYue Li\n30007\t山口 記弘\tYue Li\n30008\tNULL\tYue Li\n",
+  "stderr": "",
+  "execution_time_ms": 1536
+}

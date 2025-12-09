@@ -21,13 +21,14 @@ import {
 } from "@/components/ui/sidebar";
 import { getLoginUrl } from "@/const";
 import { useIsMobile } from "@/hooks/useMobile";
-import { CreditCard, LogOut, PanelLeft, ScanLine } from "lucide-react";
+import { CreditCard, LogOut, PanelLeft, ScanLine, BarChart3 } from "lucide-react";
 import { CSSProperties, useEffect, useRef, useState } from "react";
 import { useLocation } from "wouter";
 import { DashboardLayoutSkeleton } from './DashboardLayoutSkeleton';
 import { Button } from "./ui/button";
 
 const menuItems = [
+  { icon: BarChart3, label: "ダッシュボード", path: "/dashboard" },
   { icon: CreditCard, label: "名刺一覧", path: "/" },
   { icon: ScanLine, label: "名刺をスキャン", path: "/scan" },
 ];
