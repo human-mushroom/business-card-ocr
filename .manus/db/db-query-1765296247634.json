@@ -1,0 +1,25 @@
+{
+  "query": "SELECT * FROM events",
+  "command": "mysql --batch --raw --column-names --default-character-set=utf8mb4 --host gateway02.us-east-1.prod.aws.tidbcloud.com --port 4000 --user 4PhSZU2gyGtfMcz.bd61cb5b77bc --database FAgwFZ8J6see3BPbp4i2WX --execute SELECT * FROM events",
+  "rows": [
+    {
+      "id": "60001",
+      "name": "12.07 京都ヒストリカ映画祭",
+      "createdAt": "2025-12-09 11:51:22"
+    },
+    {
+      "id": "60002",
+      "name": "12.05 メルカリ",
+      "createdAt": "2025-12-09 11:51:33"
+    },
+    {
+      "id": "90001",
+      "name": "12.04 AI Salon",
+      "createdAt": "2025-12-09 14:01:36"
+    }
+  ],
+  "messages": [],
+  "stdout": "id\tname\tcreatedAt\n60001\t12.07 京都ヒストリカ映画祭\t2025-12-09 11:51:22\n60002\t12.05 メルカリ\t2025-12-09 11:51:33\n90001\t12.04 AI Salon\t2025-12-09 14:01:36\n",
+  "stderr": "",
+  "execution_time_ms": 1533
+}

@@ -792,20 +792,11 @@ export default function CardList() {
               </div>
               <div className="space-y-2">
                 <Label>Created By</Label>
-                <Select
-                  value={editingCard.createdBy ?? "none"}
-                  onValueChange={(value) => setEditingCard({ ...editingCard, createdBy: value === "none" ? null : value })}
-                >
-                  <SelectTrigger><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="none">なし</SelectItem>
-                    {users?.map((user) => (
-                      <SelectItem key={user.id} value={user.name || user.email || `User ${user.id}`}>
-                        {user.name || user.email || `User ${user.id}`}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                <Input
+                  value={editingCard.createdBy || "-"}
+                  disabled
+                  className="bg-muted"
+                />
               </div>
             </div>
           )}

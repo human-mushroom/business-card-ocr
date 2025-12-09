@@ -1,0 +1,35 @@
+{
+  "query": "SELECT id, name, email FROM business_cards LIMIT 5",
+  "command": "mysql --batch --raw --column-names --default-character-set=utf8mb4 --host gateway02.us-east-1.prod.aws.tidbcloud.com --port 4000 --user 4PhSZU2gyGtfMcz.bd61cb5b77bc --database FAgwFZ8J6see3BPbp4i2WX --execute SELECT id, name, email FROM business_cards LIMIT 5",
+  "rows": [
+    {
+      "id": "1",
+      "name": "Maharshi Tuhin Kashyap",
+      "email": "maharc.kashyap123@gmail.com"
+    },
+    {
+      "id": "2",
+      "name": "Arnab Laha",
+      "email": "arnablaha.fr@gmail.com, tetrisstudios.ts@gmail.com"
+    },
+    {
+      "id": "30001",
+      "name": "MAKO FUJIMOTO",
+      "email": "makofujimotonorthhollywood@gmail.com"
+    },
+    {
+      "id": "30002",
+      "name": "Umang Sangani",
+      "email": "work@jd35pictures.com"
+    },
+    {
+      "id": "30003",
+      "name": "小嶋 雄嗣",
+      "email": "yuj_kojima@toei.co.jp"
+    }
+  ],
+  "messages": [],
+  "stdout": "id\tname\temail\n1\tMaharshi Tuhin Kashyap\tmaharc.kashyap123@gmail.com\n2\tArnab Laha\tarnablaha.fr@gmail.com, tetrisstudios.ts@gmail.com\n30001\tMAKO FUJIMOTO\tmakofujimotonorthhollywood@gmail.com\n30002\tUmang Sangani\twork@jd35pictures.com\n30003\t小嶋 雄嗣\tyuj_kojima@toei.co.jp\n",
+  "stderr": "",
+  "execution_time_ms": 1540
+}
