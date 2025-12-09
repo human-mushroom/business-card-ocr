@@ -1,0 +1,22 @@
+{
+  "query": "SELECT table_name FROM information_schema.tables WHERE table_schema = DATABASE()",
+  "command": "mysql --batch --raw --column-names --default-character-set=utf8mb4 --host gateway02.us-east-1.prod.aws.tidbcloud.com --port 4000 --user 4PhSZU2gyGtfMcz.bd61cb5b77bc --database FAgwFZ8J6see3BPbp4i2WX --execute SELECT table_name FROM information_schema.tables WHERE table_schema = DATABASE()",
+  "rows": [
+    {
+      "table_name": "__drizzle_migrations"
+    },
+    {
+      "table_name": "users"
+    },
+    {
+      "table_name": "business_cards"
+    },
+    {
+      "table_name": "events"
+    }
+  ],
+  "messages": [],
+  "stdout": "table_name\n__drizzle_migrations\nusers\nbusiness_cards\nevents\n",
+  "stderr": "",
+  "execution_time_ms": 1499
+}

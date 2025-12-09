@@ -1,4 +1,4 @@
-import { eq, and, desc } from "drizzle-orm";
+import { eq, desc } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/mysql2";
 import { InsertUser, users, businessCards, InsertBusinessCard, BusinessCard, events, InsertEvent, Event } from "../drizzle/schema";
 import { ENV } from './_core/env';
@@ -88,7 +88,7 @@ export async function getUserByOpenId(openId: string) {
   return result.length > 0 ? result[0] : undefined;
 }
 
-// Event CRUD operations
+// Event CRUD operations - Now public (no userId required)
 
 export async function createEvent(event: InsertEvent): Promise<number> {
   const db = await getDb();
@@ -98,26 +98,25 @@ export async function createEvent(event: InsertEvent): Promise<number> {
   return result[0].insertId;
 }
 
-export async function getEventsByUserId(userId: number): Promise<Event[]> {
+export async function getAllEvents(): Promise<Event[]> {
   const db = await getDb();
   if (!db) throw new Error("Database not available");
 
   return db.select().from(events)
-    .where(eq(events.userId, userId))
     .orderBy(desc(events.createdAt));
 }
 
-export async function deleteEvent(id: number, userId: number): Promise<boolean> {
+export async function deleteEvent(id: number): Promise<boolean> {
   const db = await getDb();
   if (!db) throw new Error("Database not available");
 
   const result = await db.delete(events)
-    .where(and(eq(events.id, id), eq(events.userId, userId)));
+    .where(eq(events.id, id));
 
   return result[0].affectedRows > 0;
 }
 
-// Business Card CRUD operations
+// Business Card CRUD operations - Now public (all team members can view all cards)
 
 export async function createBusinessCard(card: InsertBusinessCard): Promise<number> {
   const db = await getDb();
@@ -127,63 +126,77 @@ export async function createBusinessCard(card: InsertBusinessCard): Promise<numb
   return result[0].insertId;
 }
 
-export type BusinessCardWithUser = {
+export type BusinessCardWithDetails = {
   id: number;
-  userId: number;
   name: string | null;
   email: string | null;
-  phone: string | null;
-  title: string | null;
+  companyWebsite: string | null;
+  companyAddress: string | null;
   company: string | null;
-  notes: string | null;
-  eventId: number | null;
-  eventName: string | null;
+  mobile: string | null;
+  title: string | null;
+  department: string | null;
+  phone: string | null;
+  leadsResource: number | null;
+  leadsResourceName: string | null;
+  contactPerson: string | null;
+  industry: string | null;
+  currentStatus: string | null;
+  concerns: string | null;
+  lastFollowUpDate: Date | null;
+  nextFollowUpDate: Date | null;
+  meetingNotes: string | null;
   imageUrl: string | null;
   imageKey: string | null;
+  createdBy: string | null;
   createdAt: Date;
   updatedAt: Date;
-  createdByName: string | null;
-  createdByEmail: string | null;
 };
 
-export async function getBusinessCardsByUserId(userId: number): Promise<BusinessCardWithUser[]> {
+export async function getAllBusinessCards(): Promise<BusinessCardWithDetails[]> {
   const db = await getDb();
   if (!db) throw new Error("Database not available");
 
   const result = await db
     .select({
       id: businessCards.id,
-      userId: businessCards.userId,
       name: businessCards.name,
       email: businessCards.email,
-      phone: businessCards.phone,
-      title: businessCards.title,
+      companyWebsite: businessCards.companyWebsite,
+      companyAddress: businessCards.companyAddress,
       company: businessCards.company,
-      notes: businessCards.notes,
-      eventId: businessCards.eventId,
-      eventName: events.name,
+      mobile: businessCards.mobile,
+      title: businessCards.title,
+      department: businessCards.department,
+      phone: businessCards.phone,
+      leadsResource: businessCards.leadsResource,
+      leadsResourceName: events.name,
+      contactPerson: businessCards.contactPerson,
+      industry: businessCards.industry,
+      currentStatus: businessCards.currentStatus,
+      concerns: businessCards.concerns,
+      lastFollowUpDate: businessCards.lastFollowUpDate,
+      nextFollowUpDate: businessCards.nextFollowUpDate,
+      meetingNotes: businessCards.meetingNotes,
       imageUrl: businessCards.imageUrl,
       imageKey: businessCards.imageKey,
+      createdBy: businessCards.createdBy,
       createdAt: businessCards.createdAt,
       updatedAt: businessCards.updatedAt,
-      createdByName: users.name,
-      createdByEmail: users.email,
     })
     .from(businessCards)
-    .leftJoin(users, eq(businessCards.userId, users.id))
-    .leftJoin(events, eq(businessCards.eventId, events.id))
-    .where(eq(businessCards.userId, userId))
+    .leftJoin(events, eq(businessCards.leadsResource, events.id))
     .orderBy(desc(businessCards.createdAt));
 
   return result;
 }
 
-export async function getBusinessCardById(id: number, userId: number): Promise<BusinessCard | undefined> {
+export async function getBusinessCardById(id: number): Promise<BusinessCard | undefined> {
   const db = await getDb();
   if (!db) throw new Error("Database not available");
 
   const result = await db.select().from(businessCards)
-    .where(and(eq(businessCards.id, id), eq(businessCards.userId, userId)))
+    .where(eq(businessCards.id, id))
     .limit(1);
 
   return result[0];
@@ -191,25 +204,24 @@ export async function getBusinessCardById(id: number, userId: number): Promise<B
 
 export async function updateBusinessCard(
   id: number,
-  userId: number,
-  data: Partial<Pick<BusinessCard, 'name' | 'email' | 'phone' | 'title' | 'company' | 'notes' | 'eventId'>>
+  data: Partial<Omit<BusinessCard, 'id' | 'createdAt' | 'updatedAt'>>
 ): Promise<boolean> {
   const db = await getDb();
   if (!db) throw new Error("Database not available");
 
   const result = await db.update(businessCards)
     .set(data)
-    .where(and(eq(businessCards.id, id), eq(businessCards.userId, userId)));
+    .where(eq(businessCards.id, id));
 
   return result[0].affectedRows > 0;
 }
 
-export async function deleteBusinessCard(id: number, userId: number): Promise<boolean> {
+export async function deleteBusinessCard(id: number): Promise<boolean> {
   const db = await getDb();
   if (!db) throw new Error("Database not available");
 
   const result = await db.delete(businessCards)
-    .where(and(eq(businessCards.id, id), eq(businessCards.userId, userId)));
+    .where(eq(businessCards.id, id));
 
   return result[0].affectedRows > 0;
 }

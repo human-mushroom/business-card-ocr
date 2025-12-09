@@ -2,7 +2,6 @@ import { trpc } from "@/lib/trpc";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import {
   Select,
   SelectContent,
@@ -31,6 +30,7 @@ import {
 import { Camera, Upload, Loader2, CheckCircle, User, Building2, Plus, Calendar, Trash2, Settings } from "lucide-react";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
+import { useAuth } from "@/_core/hooks/useAuth";
 
 type ProcessingCard = {
   id: string;
@@ -40,15 +40,18 @@ type ProcessingCard = {
     id: number;
     name: string | null;
     email: string | null;
+    mobile: string | null;
     phone: string | null;
     title: string | null;
     company: string | null;
+    department: string | null;
     imageUrl: string;
   };
   error?: string;
 };
 
 export default function ScanCard() {
+  const { user } = useAuth();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const cameraInputRef = useRef<HTMLInputElement>(null);
   const [processingCards, setProcessingCards] = useState<ProcessingCard[]>([]);
@@ -93,7 +96,8 @@ export default function ScanCard() {
         const result = await uploadMutation.mutateAsync({
           imageBase64: base64,
           mimeType: file.type,
-          eventId: selectedEventId,
+          leadsResource: selectedEventId,
+          createdBy: user?.name || user?.email || "Unknown",
         });
 
         // Update the card with result
@@ -174,12 +178,12 @@ export default function ScanCard() {
         </p>
       </div>
 
-      {/* Event Selection */}
+      {/* Event Selection (Leads Resource) */}
       <Card>
         <CardHeader className="pb-3">
           <CardTitle className="text-base flex items-center gap-2">
             <Calendar className="w-4 h-4" />
-            イベント選択
+            Leads Resource（イベント選択）
           </CardTitle>
           <CardDescription>
             名刺を取得したイベントを選択してください（任意）
@@ -324,33 +328,34 @@ export default function ScanCard() {
                     )}
                   </div>
 
-                  {/* Result */}
+                  {/* Card Info */}
                   <div className="flex-1 min-w-0">
                     {card.status === "processing" && (
                       <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                        <Loader2 className="w-4 h-4 animate-spin" />
+                        <Loader2 className="w-3 h-3 animate-spin" />
                         OCR処理中...
                       </div>
                     )}
                     {card.status === "completed" && card.result && (
                       <div className="space-y-1">
-                        <div className="flex items-center gap-2">
+                        <div className="flex items-center gap-2 text-sm">
                           <User className="w-3 h-3 text-muted-foreground" />
-                          <span className="text-sm font-medium truncate">
-                            {card.result.name || "-"}
+                          <span className="font-medium truncate">
+                            {card.result.name || "名前なし"}
                           </span>
                         </div>
-                        <div className="flex items-center gap-2">
-                          <Building2 className="w-3 h-3 text-muted-foreground" />
-                          <span className="text-xs text-muted-foreground truncate">
-                            {card.result.company || "-"}
+                        <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                          <Building2 className="w-3 h-3" />
+                          <span className="truncate">
+                            {card.result.company || "会社名なし"}
+                            {card.result.title && ` - ${card.result.title}`}
                           </span>
                         </div>
                       </div>
                     )}
                     {card.status === "error" && (
                       <div className="text-sm text-destructive">
-                        {card.error}
+                        {card.error || "エラーが発生しました"}
                       </div>
                     )}
                   </div>
@@ -371,13 +376,10 @@ export default function ScanCard() {
             </DialogDescription>
           </DialogHeader>
           <div className="py-4">
-            <Label htmlFor="eventName">イベント名</Label>
             <Input
-              id="eventName"
+              placeholder="例: 12.07 京都ヒストリカ映画祭"
               value={newEventName}
               onChange={(e) => setNewEventName(e.target.value)}
-              placeholder="例: Tech Conference 2025"
-              className="mt-2"
               onKeyDown={(e) => {
                 if (e.key === "Enter") handleCreateEvent();
               }}
@@ -387,11 +389,9 @@ export default function ScanCard() {
             <Button variant="outline" onClick={() => setNewEventDialogOpen(false)}>
               キャンセル
             </Button>
-            <Button
-              onClick={handleCreateEvent}
-              disabled={createEventMutation.isPending}
-            >
-              {createEventMutation.isPending ? "作成中..." : "作成"}
+            <Button onClick={handleCreateEvent} disabled={createEventMutation.isPending}>
+              {createEventMutation.isPending && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
+              作成
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -399,40 +399,37 @@ export default function ScanCard() {
 
       {/* Manage Events Dialog */}
       <Dialog open={manageEventsDialogOpen} onOpenChange={setManageEventsDialogOpen}>
-        <DialogContent className="sm:max-w-[500px]">
+        <DialogContent>
           <DialogHeader>
             <DialogTitle>イベント管理</DialogTitle>
             <DialogDescription>
-              登録されているイベントの一覧です。不要なイベントを削除できます。
+              登録済みのイベントを管理できます
             </DialogDescription>
           </DialogHeader>
-          <div className="py-4">
+          <div className="py-4 max-h-80 overflow-y-auto">
             {events && events.length > 0 ? (
-              <div className="space-y-2 max-h-[300px] overflow-y-auto">
+              <div className="space-y-2">
                 {events.map((event) => (
                   <div
                     key={event.id}
-                    className="flex items-center justify-between p-3 rounded-lg border bg-card"
+                    className="flex items-center justify-between p-3 rounded-lg border"
                   >
-                    <div className="flex items-center gap-2">
-                      <Calendar className="w-4 h-4 text-muted-foreground" />
-                      <span className="text-sm font-medium">{event.name}</span>
-                    </div>
+                    <span className="text-sm">{event.name}</span>
                     <Button
                       variant="ghost"
                       size="icon"
+                      className="h-8 w-8 text-destructive hover:text-destructive"
                       onClick={() => setDeleteEventId(event.id)}
                     >
-                      <Trash2 className="w-4 h-4 text-destructive" />
+                      <Trash2 className="w-4 h-4" />
                     </Button>
                   </div>
                 ))}
               </div>
             ) : (
-              <div className="text-center py-8 text-muted-foreground">
-                <Calendar className="w-8 h-8 mx-auto mb-2 opacity-50" />
-                <p className="text-sm">イベントがありません</p>
-              </div>
+              <p className="text-sm text-muted-foreground text-center py-4">
+                イベントがありません
+              </p>
             )}
           </div>
           <DialogFooter>
@@ -444,24 +441,18 @@ export default function ScanCard() {
       </Dialog>
 
       {/* Delete Event Confirmation */}
-      <AlertDialog
-        open={!!deleteEventId}
-        onOpenChange={() => setDeleteEventId(null)}
-      >
+      <AlertDialog open={deleteEventId !== null} onOpenChange={(open) => !open && setDeleteEventId(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>イベントを削除しますか？</AlertDialogTitle>
             <AlertDialogDescription>
-              このイベントを削除しても、関連する名刺データは削除されません。名刺のイベント情報は「イベントなし」になります。
+              このイベントを削除します。このイベントに関連付けられた名刺データは削除されませんが、イベントとの関連付けは解除されます。
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>キャンセル</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={handleDeleteEvent}
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-            >
-              {deleteEventMutation.isPending ? "削除中..." : "削除"}
+            <AlertDialogAction onClick={handleDeleteEvent}>
+              削除
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

@@ -45,3 +45,11 @@
 
 ## 新機能追加（v6）
 - [x] 名刺画像クリックで拡大表示モーダル
+
+## 大規模改善（v7）
+- [x] 現在のデータをCSVでエクスポート
+- [x] 全員が全ての名刺を閲覧できるように変更
+- [x] ログイン要件の削除（公開アクセス）
+- [x] 新フィールド追加：会社HP、会社住所、携帯番号、部署、Leads resource、Contact Person、Industry、Current Status、対方需求/concern、Last Follow-up Date、Next Follow-up Date、meeting notes、created time
+- [x] OCRで新フィールドを抽出するように更新
+- [x] UIを新フィールドに対応

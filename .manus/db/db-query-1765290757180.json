@@ -1,0 +1,9 @@
+{
+  "query": "ALTER TABLE business_cards \nADD COLUMN companyWebsite VARCHAR(512) NULL,\nADD COLUMN companyAddress TEXT NULL,\nADD COLUMN mobile VARCHAR(50) NULL,\nADD COLUMN department VARCHAR(255) NULL,\nADD COLUMN leadsResource INT NULL,\nADD COLUMN contactPerson VARCHAR(255) NULL,\nADD COLUMN industry VARCHAR(255) NULL,\nADD COLUMN currentStatus VARCHAR(100) NULL,\nADD COLUMN concerns TEXT NULL,\nADD COLUMN lastFollowUpDate DATE NULL,\nADD COLUMN nextFollowUpDate DATE NULL,\nADD COLUMN meetingNotes TEXT NULL,\nADD COLUMN createdBy VARCHAR(255) NULL",
+  "command": "mysql --batch --raw --column-names --default-character-set=utf8mb4 --host gateway02.us-east-1.prod.aws.tidbcloud.com --port 4000 --user 4PhSZU2gyGtfMcz.bd61cb5b77bc --database FAgwFZ8J6see3BPbp4i2WX --execute ALTER TABLE business_cards \nADD COLUMN companyWebsite VARCHAR(512) NULL,\nADD COLUMN companyAddress TEXT NULL,\nADD COLUMN mobile VARCHAR(50) NULL,\nADD COLUMN department VARCHAR(255) NULL,\nADD COLUMN leadsResource INT NULL,\nADD COLUMN contactPerson VARCHAR(255) NULL,\nADD COLUMN industry VARCHAR(255) NULL,\nADD COLUMN currentStatus VARCHAR(100) NULL,\nADD COLUMN concerns TEXT NULL,\nADD COLUMN lastFollowUpDate DATE NULL,\nADD COLUMN nextFollowUpDate DATE NULL,\nADD COLUMN meetingNotes TEXT NULL,\nADD COLUMN createdBy VARCHAR(255) NULL",
+  "rows": [],
+  "messages": [],
+  "stdout": "",
+  "stderr": "",
+  "execution_time_ms": 5263
+}
