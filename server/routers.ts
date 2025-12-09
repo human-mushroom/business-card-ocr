@@ -112,7 +112,6 @@ export const appRouter = router({
       .input(z.object({
         imageBase64: z.string(),
         mimeType: z.string().default("image/jpeg"),
-        leadsResource: z.number().nullable().optional(),
       }))
       .mutation(async ({ input, ctx }) => {
         // Get the current user's name for Created By
@@ -187,7 +186,7 @@ Example: {"name": "山田太郎", "email": "yamada@example.com", "companyWebsite
           department: extractedData.department,
           phone: extractedData.phone,
           industry: extractedData.industry,
-          leadsResource: input.leadsResource ?? null,
+          leadsResource: null,
           createdBy: createdBy,
           imageUrl,
           imageKey: fileKey,
@@ -197,7 +196,7 @@ Example: {"name": "山田太郎", "email": "yamada@example.com", "companyWebsite
           id: cardId,
           ...extractedData,
           imageUrl,
-          leadsResource: input.leadsResource ?? null,
+          leadsResource: null,
         };
       }),
 

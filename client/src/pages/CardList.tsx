@@ -79,9 +79,11 @@ export default function CardList() {
   const [newStatus, setNewStatus] = useState("");
   const [showIndustryManager, setShowIndustryManager] = useState(false);
   const [showStatusManager, setShowStatusManager] = useState(false);
+  const [showEventManager, setShowEventManager] = useState(false);
+  const [newEventName, setNewEventName] = useState("");
 
   const { data: cards, isLoading, refetch } = trpc.businessCard.list.useQuery();
-  const { data: events } = trpc.event.list.useQuery();
+  const { data: events, refetch: refetchEvents } = trpc.event.list.useQuery();
   const { data: industries, refetch: refetchIndustries } = trpc.industry.list.useQuery();
   const { data: statuses, refetch: refetchStatuses } = trpc.status.list.useQuery();
   const { data: users } = trpc.users.list.useQuery();
@@ -93,6 +95,8 @@ export default function CardList() {
   const deleteIndustryMutation = trpc.industry.delete.useMutation();
   const createStatusMutation = trpc.status.create.useMutation();
   const deleteStatusMutation = trpc.status.delete.useMutation();
+  const createEventMutation = trpc.event.create.useMutation();
+  const deleteEventMutation = trpc.event.delete.useMutation();
 
   const filteredCards = useMemo(() => {
     if (!cards) return [];
@@ -216,6 +220,32 @@ export default function CardList() {
     }
   };
 
+  const handleAddEvent = async () => {
+    if (!newEventName.trim()) return;
+    try {
+      await createEventMutation.mutateAsync({ name: newEventName.trim() });
+      toast.success("イベントを追加しました");
+      setNewEventName("");
+      refetchEvents();
+    } catch (error) {
+      toast.error("追加に失敗しました");
+    }
+  };
+
+  const handleDeleteEvent = async (id: number) => {
+    try {
+      await deleteEventMutation.mutateAsync({ id });
+      toast.success("イベントを削除しました");
+      refetchEvents();
+      // Reset filter if deleted event was selected
+      if (filterEventId === id.toString()) {
+        setFilterEventId("all");
+      }
+    } catch (error) {
+      toast.error("削除に失敗しました");
+    }
+  };
+
   const formatDate = (date: Date | null) => {
     if (!date) return "-";
     return new Date(date).toLocaleDateString("ja-JP");
@@ -242,6 +272,10 @@ export default function CardList() {
           </p>
         </div>
         <div className="flex gap-2">
+          <Button variant="outline" size="sm" onClick={() => setShowEventManager(true)}>
+            <Settings className="w-4 h-4 mr-1" />
+            イベント管理
+          </Button>
           <Button variant="outline" size="sm" onClick={() => setShowIndustryManager(true)}>
             <Settings className="w-4 h-4 mr-1" />
             業種管理
@@ -798,6 +832,42 @@ export default function CardList() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      {/* Event Manager Dialog */}
+      <Dialog open={showEventManager} onOpenChange={setShowEventManager}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>イベント管理</DialogTitle>
+            <DialogDescription>イベント（Leads Resource）の追加・削除ができます</DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div className="flex gap-2">
+              <Input
+                placeholder="新しいイベント名"
+                value={newEventName}
+                onChange={(e) => setNewEventName(e.target.value)}
+                onKeyDown={(e) => e.key === "Enter" && handleAddEvent()}
+              />
+              <Button onClick={handleAddEvent} disabled={!newEventName.trim()}>
+                <Plus className="w-4 h-4 mr-1" />追加
+              </Button>
+            </div>
+            <div className="border rounded-lg divide-y max-h-64 overflow-auto">
+              {events?.length === 0 && (
+                <div className="p-4 text-center text-muted-foreground">イベントがありません</div>
+              )}
+              {events?.map((event) => (
+                <div key={event.id} className="flex items-center justify-between p-3">
+                  <span>{event.name}</span>
+                  <Button variant="ghost" size="sm" onClick={() => handleDeleteEvent(event.id)}>
+                    <Trash2 className="w-4 h-4 text-destructive" />
+                  </Button>
+                </div>
+              ))}
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
