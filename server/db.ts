@@ -98,13 +98,37 @@ export async function createBusinessCard(card: InsertBusinessCard): Promise<numb
   return result[0].insertId;
 }
 
-export async function getBusinessCardsByUserId(userId: number): Promise<BusinessCard[]> {
+export type BusinessCardWithUser = BusinessCard & {
+  createdByName: string | null;
+  createdByEmail: string | null;
+};
+
+export async function getBusinessCardsByUserId(userId: number): Promise<BusinessCardWithUser[]> {
   const db = await getDb();
   if (!db) throw new Error("Database not available");
 
-  return db.select().from(businessCards)
+  const result = await db
+    .select({
+      id: businessCards.id,
+      userId: businessCards.userId,
+      name: businessCards.name,
+      email: businessCards.email,
+      phone: businessCards.phone,
+      title: businessCards.title,
+      company: businessCards.company,
+      imageUrl: businessCards.imageUrl,
+      imageKey: businessCards.imageKey,
+      createdAt: businessCards.createdAt,
+      updatedAt: businessCards.updatedAt,
+      createdByName: users.name,
+      createdByEmail: users.email,
+    })
+    .from(businessCards)
+    .leftJoin(users, eq(businessCards.userId, users.id))
     .where(eq(businessCards.userId, userId))
     .orderBy(desc(businessCards.createdAt));
+
+  return result;
 }
 
 export async function getBusinessCardById(id: number, userId: number): Promise<BusinessCard | undefined> {

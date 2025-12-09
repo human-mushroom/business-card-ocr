@@ -30,7 +30,8 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Edit2, Trash2, Building2, Mail, Phone, User, Briefcase } from "lucide-react";
+import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
+import { Edit2, Trash2, Building2, Mail, Phone, User, Briefcase, UserCircle } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 
@@ -42,6 +43,8 @@ type BusinessCard = {
   title: string | null;
   company: string | null;
   imageUrl: string | null;
+  createdByName?: string | null;
+  createdByEmail?: string | null;
 };
 
 export default function CardList() {
@@ -134,85 +137,103 @@ export default function CardList() {
       {cards && cards.length > 0 ? (
         <Card>
           <CardContent className="p-0">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead className="w-[80px]">画像</TableHead>
-                  <TableHead>名前</TableHead>
-                  <TableHead>会社名</TableHead>
-                  <TableHead>役職</TableHead>
-                  <TableHead>メール</TableHead>
-                  <TableHead>電話番号</TableHead>
-                  <TableHead className="w-[100px]">操作</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {cards.map((card) => (
-                  <TableRow key={card.id}>
-                    <TableCell>
-                      {card.imageUrl ? (
-                        <img
-                          src={card.imageUrl}
-                          alt="名刺"
-                          className="w-16 h-10 object-cover rounded border"
-                        />
-                      ) : (
-                        <div className="w-16 h-10 bg-muted rounded flex items-center justify-center">
-                          <User className="w-4 h-4 text-muted-foreground" />
-                        </div>
-                      )}
-                    </TableCell>
-                    <TableCell className="font-medium">
-                      {card.name || "-"}
-                    </TableCell>
-                    <TableCell>{card.company || "-"}</TableCell>
-                    <TableCell>{card.title || "-"}</TableCell>
-                    <TableCell>
-                      {card.email ? (
-                        <a
-                          href={`mailto:${card.email}`}
-                          className="text-primary hover:underline"
-                        >
-                          {card.email}
-                        </a>
-                      ) : (
-                        "-"
-                      )}
-                    </TableCell>
-                    <TableCell>
-                      {card.phone ? (
-                        <a
-                          href={`tel:${card.phone}`}
-                          className="text-primary hover:underline"
-                        >
-                          {card.phone}
-                        </a>
-                      ) : (
-                        "-"
-                      )}
-                    </TableCell>
-                    <TableCell>
-                      <div className="flex gap-1">
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          onClick={() => handleEdit(card)}
-                        >
-                          <Edit2 className="w-4 h-4" />
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          onClick={() => setDeleteCardId(card.id)}
-                        >
-                          <Trash2 className="w-4 h-4 text-destructive" />
-                        </Button>
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+            <ScrollArea className="w-full">
+              <div className="min-w-[1100px]">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead style={{ width: "80px", minWidth: "80px" }}>画像</TableHead>
+                      <TableHead style={{ width: "120px", minWidth: "120px" }}>名前</TableHead>
+                      <TableHead style={{ width: "150px", minWidth: "150px" }}>会社名</TableHead>
+                      <TableHead style={{ width: "120px", minWidth: "120px" }}>役職</TableHead>
+                      <TableHead style={{ width: "200px", minWidth: "200px" }}>メール</TableHead>
+                      <TableHead style={{ width: "140px", minWidth: "140px" }}>電話番号</TableHead>
+                      <TableHead style={{ width: "150px", minWidth: "150px" }}>追加者</TableHead>
+                      <TableHead style={{ width: "100px", minWidth: "100px" }}>操作</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {cards.map((card) => (
+                      <TableRow key={card.id}>
+                        <TableCell style={{ width: "80px", minWidth: "80px" }}>
+                          {card.imageUrl ? (
+                            <img
+                              src={card.imageUrl}
+                              alt="名刺"
+                              className="w-16 h-10 object-cover rounded border"
+                            />
+                          ) : (
+                            <div className="w-16 h-10 bg-muted rounded flex items-center justify-center">
+                              <User className="w-4 h-4 text-muted-foreground" />
+                            </div>
+                          )}
+                        </TableCell>
+                        <TableCell style={{ width: "120px", minWidth: "120px" }} className="font-medium">
+                          <span className="truncate block max-w-[100px]">{card.name || "-"}</span>
+                        </TableCell>
+                        <TableCell style={{ width: "150px", minWidth: "150px" }}>
+                          <span className="truncate block max-w-[130px]">{card.company || "-"}</span>
+                        </TableCell>
+                        <TableCell style={{ width: "120px", minWidth: "120px" }}>
+                          <span className="truncate block max-w-[100px]">{card.title || "-"}</span>
+                        </TableCell>
+                        <TableCell style={{ width: "200px", minWidth: "200px" }}>
+                          {card.email ? (
+                            <a
+                              href={`mailto:${card.email}`}
+                              className="text-primary hover:underline truncate block max-w-[180px]"
+                            >
+                              {card.email}
+                            </a>
+                          ) : (
+                            "-"
+                          )}
+                        </TableCell>
+                        <TableCell style={{ width: "140px", minWidth: "140px" }}>
+                          {card.phone ? (
+                            <a
+                              href={`tel:${card.phone}`}
+                              className="text-primary hover:underline truncate block max-w-[120px]"
+                            >
+                              {card.phone}
+                            </a>
+                          ) : (
+                            "-"
+                          )}
+                        </TableCell>
+                        <TableCell style={{ width: "150px", minWidth: "150px" }}>
+                          <div className="flex items-center gap-2">
+                            <UserCircle className="w-4 h-4 text-muted-foreground shrink-0" />
+                            <span className="truncate block max-w-[110px] text-sm">
+                              {card.createdByName || card.createdByEmail || "-"}
+                            </span>
+                          </div>
+                        </TableCell>
+                        <TableCell style={{ width: "100px", minWidth: "100px" }}>
+                          <div className="flex gap-1">
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              onClick={() => handleEdit(card)}
+                            >
+                              <Edit2 className="w-4 h-4" />
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              onClick={() => setDeleteCardId(card.id)}
+                            >
+                              <Trash2 className="w-4 h-4 text-destructive" />
+                            </Button>
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
+              <ScrollBar orientation="horizontal" />
+            </ScrollArea>
           </CardContent>
         </Card>
       ) : (
