@@ -39,7 +39,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
-import { Edit2, Trash2, Building2, Mail, Phone, User, Briefcase, UserCircle, Calendar, FileText, Filter } from "lucide-react";
+import { Edit2, Trash2, Building2, Mail, Phone, User, Briefcase, UserCircle, Calendar, FileText, Filter, X, ZoomIn } from "lucide-react";
 import { useState, useMemo } from "react";
 import { toast } from "sonner";
 
@@ -67,6 +67,7 @@ export default function CardList() {
   const [editingCard, setEditingCard] = useState<BusinessCard | null>(null);
   const [deleteCardId, setDeleteCardId] = useState<number | null>(null);
   const [filterEventId, setFilterEventId] = useState<string>("all");
+  const [previewImage, setPreviewImage] = useState<{ url: string; name: string } | null>(null);
   const [editForm, setEditForm] = useState({
     name: "",
     email: "",
@@ -240,11 +241,19 @@ export default function CardList() {
                       <TableRow key={card.id}>
                         <TableCell style={{ width: "80px", minWidth: "80px" }}>
                           {card.imageUrl ? (
-                            <img
-                              src={card.imageUrl}
-                              alt="名刺"
-                              className="w-16 h-10 object-cover rounded border"
-                            />
+                            <button
+                              onClick={() => setPreviewImage({ url: card.imageUrl!, name: card.name || "名刺" })}
+                              className="relative group cursor-pointer"
+                            >
+                              <img
+                                src={card.imageUrl}
+                                alt="名刺"
+                                className="w-16 h-10 object-cover rounded border transition-opacity group-hover:opacity-75"
+                              />
+                              <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+                                <ZoomIn className="w-4 h-4 text-white drop-shadow-lg" />
+                              </div>
+                            </button>
                           ) : (
                             <div className="w-16 h-10 bg-muted rounded flex items-center justify-center">
                               <User className="w-4 h-4 text-muted-foreground" />
@@ -523,6 +532,26 @@ export default function CardList() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      {/* Image Preview Modal */}
+      <Dialog open={!!previewImage} onOpenChange={() => setPreviewImage(null)}>
+        <DialogContent className="sm:max-w-[90vw] md:max-w-[80vw] lg:max-w-[70vw] max-h-[90vh] p-0 overflow-hidden">
+          <DialogHeader className="p-4 pb-0">
+            <DialogTitle className="flex items-center justify-between">
+              <span>{previewImage?.name || "名刺"}</span>
+            </DialogTitle>
+          </DialogHeader>
+          <div className="p-4 pt-2 flex items-center justify-center bg-muted/30">
+            {previewImage && (
+              <img
+                src={previewImage.url}
+                alt={previewImage.name}
+                className="max-w-full max-h-[70vh] object-contain rounded-lg shadow-lg"
+              />
+            )}
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
